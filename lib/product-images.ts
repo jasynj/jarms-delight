@@ -5,9 +5,11 @@
  */
 const fallbackByCategory: Record<string, string> = {
   parfait: "/products/parfait.webp",
+  yogurt: "/products/yogurt.webp",
   granola: "/products/granola.webp",
+  bread: "/products/bread.webp",
 };
 
-export function productImage(p: { image_url: string | null; category: string }) {
-  return p.image_url ?? fallbackByCategory[p.category] ?? null;
+export function productImage(p: { imageUrl: string | null; category: string }) {
+  return p.imageUrl ?? fallbackByCategory[p.category] ?? null;
 }
