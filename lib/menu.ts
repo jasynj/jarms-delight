@@ -17,6 +17,7 @@ export type Listing = {
   slug: string; // "parfait-330-ml", used in the product page URL
   imageUrl: string | null;
   isBestSeller: boolean;
+  sizeOrder: number; // product_variants.sort_order: smallest size first
 };
 
 /** "Parfait" + "330 ml" -> "parfait-330-ml" */
@@ -79,6 +80,7 @@ export async function getMenu(): Promise<Listing[]> {
         slug: listingSlug(p.name, v.label),
         imageUrl: p.image_url,
         isBestSeller: BEST_SELLER_IDS.includes(v.id),
+        sizeOrder: v.sort_order,
       });
       rank.set(v.id, rankOf(v.id, p.sort_order, v.sort_order));
     }
@@ -95,4 +97,24 @@ export async function getMenu(): Promise<Listing[]> {
 function rankOf(variantId: string, productSort: number, variantSort: number) {
   const i = MENU_PRIORITY_IDS.indexOf(variantId);
   return i !== -1 ? i : 10_000 + productSort * 100 + variantSort;
+}
+
+/**
+ * One listing by its URL slug, plus the other sizes of the same product
+ * (smallest first, sold out last). Returns null if no listing has that slug,
+ * e.g. an old link to a size that was renamed or hidden.
+ *
+ * It reuses the cached getMenu() instead of a second query: the whole menu is
+ * small, and this way the menu and product pages always agree.
+ */
+export async function getListing(slug: string) {
+  const menu = await getMenu();
+  const listing = menu.find((l) => l.slug === slug);
+  if (!listing) return null;
+
+  const otherSizes = menu
+    .filter((l) => l.productId === listing.productId && l.variantId !== listing.variantId)
+    .sort((a, b) => Number(!a.isAvailable) - Number(!b.isAvailable) || a.sizeOrder - b.sizeOrder);
+
+  return { listing, otherSizes };
 }
