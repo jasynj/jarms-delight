@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MenuBrowser } from "@/components/menu-browser";
+import { ClosedBanner } from "@/components/closed-banner";
 import { getMenu } from "@/lib/menu";
+import { getStoreHours } from "@/lib/store-data";
 
 export const metadata: Metadata = {
   title: "Menu | Jarms Delight",
@@ -16,9 +18,10 @@ export default function MenuPage() {
         <h1 className="text-[28px] font-bold leading-tight after:mx-auto after:mt-3.5 after:block after:h-1 after:w-12 after:rounded after:bg-brand min-[481px]:text-[34px]">
           Our menu
         </h1>
-        <p className="mt-3 text-sm text-muted min-[481px]:text-[15px]">
-          Order by 2pm for same day delivery.
-        </p>
+        {/* Closed banner: hours are cached data, open/closed is worked out in the browser. */}
+        <Suspense fallback={null}>
+          <StoreStatus />
+        </Suspense>
       </section>
 
       <div className="mx-auto w-full max-w-[1100px] px-3 min-[481px]:px-4">
@@ -48,4 +51,8 @@ function MenuSkeleton() {
       ))}
     </div>
   );
+}
+
+async function StoreStatus() {
+  return <ClosedBanner hours={await getStoreHours()} />;
 }

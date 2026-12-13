@@ -2,52 +2,27 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { priceCartAction } from "@/app/cart/actions";
-import type { Cart } from "@/lib/cart-store";
+import { useCallback, useState } from "react";
+import { Toast } from "@/components/toast";
 import { MAX_QTY } from "@/lib/cart-store";
 import { formatNaira } from "@/lib/money";
-import type { PricedCart, PricedLine } from "@/lib/pricing";
+import type { PricedLine } from "@/lib/pricing";
 import { productImage } from "@/lib/product-images";
-import { changeLineQty, removeLine, useCart } from "@/lib/use-cart";
-
-type Priced = { signature: string; cart: PricedCart } | { signature: string; error: string };
-
-/** The exact cart a price answer belongs to. */
-const signatureOf = (cart: Cart) => JSON.stringify(cart);
-
-const noop = () => () => {};
+import { changeLineQty, removeLine } from "@/lib/use-cart";
+import { usePricedCart } from "@/lib/use-priced-cart";
 
 /**
- * Shows the cart with prices from the server.
+ * Shows the cart with prices from the server (see usePricedCart).
  *
- * Every time the cart changes, we ask the server to price it again. While an
- * answer is on its way the old numbers are shown faded, and an answer for an
- * older version of the cart is ignored (if you tap + three times quickly, only
- * the last answer counts).
+ * If something can't be bought any more (sold out, hidden, price changed),
+ * that line is greyed out and Checkout is blocked. We never change the cart
+ * for the customer: they remove or change the item themselves (decided
+ * 2026-12-12). Tapping the blocked button explains why, in a toast.
  */
 export function CartView() {
-  const cart = useCart();
-  // false on the server and during hydration, true after. Without this the
-  // page would flash "Your cart is empty" before localStorage is read.
-  const mounted = useSyncExternalStore(noop, () => true, () => false);
-  const [priced, setPriced] = useState<Priced | null>(null);
-  const signature = signatureOf(cart);
-
-  useEffect(() => {
-    if (cart.length === 0) return;
-    let current = true;
-    priceCartAction(cart.map(({ variantId, qty, toppings, note }) => ({ variantId, qty, toppings, note })))
-      .then((res) => {
-        if (current) setPriced(res.ok ? { signature, cart: res.cart } : { signature, error: res.error });
-      })
-      .catch(() => {
-        if (current) setPriced({ signature, error: "We couldn't load prices. Check your connection and try again." });
-      });
-    return () => {
-      current = false; // the cart changed again before this answer arrived
-    };
-  }, [cart, signature]);
+  const { cart, mounted, priced, error, fresh } = usePricedCart();
+  const [toast, setToast] = useState<string | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
 
   if (!mounted) return <CartSkeleton />;
 
@@ -65,18 +40,17 @@ export function CartView() {
     );
   }
 
-  if (!priced) return <CartSkeleton />;
-
-  const fresh = priced.signature === signature;
-  if ("error" in priced) {
+  if (error) {
     return (
       <p role="alert" className="mt-4 rounded-xl border border-brand-dark/30 bg-[#fff1f8] p-4 text-brand-dark">
-        {priced.error}
+        {error}
       </p>
     );
   }
+  if (!priced) return <CartSkeleton />;
 
-  const byKey = new Map(priced.cart.lines.map((l) => [l.key, l]));
+  const byKey = new Map(priced.lines.map((l) => [l.key, l]));
+  const blocked = priced.hasProblems || !fresh;
 
   return (
     <div className={fresh ? "" : "opacity-60 transition-opacity"} aria-busy={!fresh}>
@@ -90,27 +64,43 @@ export function CartView() {
       <div className="mt-6 rounded-[14px] bg-offwhite p-4">
         <div className="flex items-center justify-between text-lg font-bold">
           <span>Subtotal</span>
-          <span>{formatNaira(priced.cart.subtotalKobo)}</span>
+          <span>{formatNaira(priced.subtotalKobo)}</span>
         </div>
         <p className="mt-1 text-sm text-muted">Delivery fee is added at checkout.</p>
-        {priced.cart.hasProblems && (
-          <p role="alert" className="mt-3 text-sm font-semibold text-brand-dark">
-            Some items can&apos;t be ordered right now. They are not in the subtotal. Please remove them to check out.
+        {priced.hasProblems && (
+          <p className="mt-3 text-sm font-semibold text-brand-dark">
+            Some items are no longer available. Remove them to check out.
           </p>
         )}
-        {/* Checkout (details, delivery, Paystack) is the next slice. */}
-        <button
-          type="button"
-          disabled
-          className="mt-4 flex h-[54px] w-full cursor-not-allowed items-center justify-center rounded-full bg-[#bdb3b7] text-[17px] font-bold text-white"
-        >
-          Checkout coming soon
-        </button>
+        {blocked ? (
+          <button
+            type="button"
+            aria-disabled
+            onClick={() =>
+              setToast(
+                priced.hasProblems
+                  ? "Some items in your cart are no longer available. Please remove them first."
+                  : "Updating prices, one moment..."
+              )
+            }
+            className="mt-4 flex h-[54px] w-full cursor-not-allowed items-center justify-center rounded-full bg-[#bdb3b7] text-[17px] font-bold text-white"
+          >
+            Checkout
+          </button>
+        ) : (
+          <Link
+            href="/checkout"
+            className="mt-4 flex h-[54px] w-full items-center justify-center rounded-full bg-brand text-[17px] font-bold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Checkout
+          </Link>
+        )}
       </div>
 
       <Link href="/menu" className="mt-5 inline-block font-semibold text-brand-dark hover:underline">
         &larr; Keep shopping
       </Link>
+      <Toast message={toast} onDone={hideToast} />
     </div>
   );
 }
@@ -120,7 +110,7 @@ function CartRow({ line, qty }: { line: PricedLine; qty: number }) {
   const title = `${line.name} ${line.label}`.trim();
 
   return (
-    <li className="flex gap-3 py-4">
+    <li className={`flex gap-3 py-4 ${line.problem ? "opacity-60 grayscale" : ""}`}>
       <div className="relative size-[72px] flex-none overflow-hidden rounded-xl bg-offwhite">
         {image && <Image src={image} alt="" fill sizes="72px" className="object-contain" />}
       </div>
