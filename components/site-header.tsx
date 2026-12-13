@@ -67,9 +67,8 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex flex-none items-center gap-2">
-            {/* Cart page comes in the cart slice. */}
             <Link
-              href="#"
+              href="/cart"
               aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}
               className="inline-flex h-[42px] items-center gap-1.5 rounded-full bg-brand px-3.5 text-[15px] font-bold text-white hover:bg-brand-dark min-[769px]:h-[46px] min-[769px]:gap-2 min-[769px]:px-[18px] min-[769px]:text-base"
             >

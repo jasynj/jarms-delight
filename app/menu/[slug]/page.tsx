@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AddToCart } from "@/components/add-to-cart";
 import { OtherSizes } from "@/components/other-sizes";
-import { getListing, getMenu } from "@/lib/menu";
+import { getListing, getMenu, getToppings } from "@/lib/menu";
 import { CATEGORY_TABS } from "@/lib/menu-config";
 import { formatNaira } from "@/lib/money";
 import { productImage } from "@/lib/product-images";
@@ -53,10 +53,11 @@ export default function ProductPage({ params }: PageProps<"/menu/[slug]">) {
 
 async function ProductDetails({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const found = await getListing(slug);
+  const [found, allToppings] = await Promise.all([getListing(slug), getToppings()]);
   if (!found) notFound();
 
   const { listing, otherSizes } = found;
+  const toppings = listing.allowsToppings ? allToppings : [];
   const info = productInfo(listing.category);
   const image = productImage(listing);
   const soldOut = !listing.isAvailable;
@@ -102,9 +103,11 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
 
           <AddToCart
             variantId={listing.variantId}
+            name={listing.name}
             fullName={fullName}
             priceKobo={listing.priceKobo}
             soldOut={soldOut}
+            toppings={toppings}
           />
 
           <div className="mt-[26px] border-t border-line">

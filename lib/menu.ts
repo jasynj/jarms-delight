@@ -14,19 +14,12 @@ export type Listing = {
   label: string; // "330 ml"
   priceKobo: number;
   isAvailable: boolean; // false = sold out (shown greyed, at the bottom)
-  slug: string; // "parfait-330-ml", used in the product page URL
+  slug: string; // "parfait-330-ml", stored in product_variants.slug, used in the URL
+  allowsToppings: boolean; // products.allows_toppings (parfait only for now)
   imageUrl: string | null;
   isBestSeller: boolean;
   sizeOrder: number; // product_variants.sort_order: smallest size first
 };
-
-/** "Parfait" + "330 ml" -> "parfait-330-ml" */
-export function listingSlug(name: string, label: string): string {
-  return `${name} ${label}`
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
 
 /**
  * Reads the menu as a flat, ordered list of listings.
@@ -54,7 +47,7 @@ export async function getMenu(): Promise<Listing[]> {
   const { data, error } = await supabase
     .from("products")
     .select(
-      "id, name, category, image_url, sort_order, variants:product_variants(id, label, price_kobo, is_available, sort_order)"
+      "id, name, category, image_url, sort_order, allows_toppings, variants:product_variants(id, label, slug, price_kobo, is_available, sort_order)"
     )
     .eq("is_active", true)
     .eq("variants.is_active", true)
@@ -77,7 +70,8 @@ export async function getMenu(): Promise<Listing[]> {
         label: v.label,
         priceKobo: v.price_kobo,
         isAvailable: v.is_available,
-        slug: listingSlug(p.name, v.label),
+        slug: v.slug,
+        allowsToppings: p.allows_toppings,
         imageUrl: p.image_url,
         isBestSeller: BEST_SELLER_IDS.includes(v.id),
         sizeOrder: v.sort_order,
@@ -117,4 +111,42 @@ export async function getListing(slug: string) {
     .sort((a, b) => Number(!a.isAvailable) - Number(!b.isAvailable) || a.sizeOrder - b.sizeOrder);
 
   return { listing, otherSizes };
+}
+
+/** A topping as the product page shows it. */
+export type Topping = {
+  id: string;
+  name: string;
+  description: string | null;
+  portion: string | null; // "10 pieces"; null until the owner confirms it
+  priceKobo: number;
+  isAvailable: boolean; // false = "Out today", shown greyed out
+};
+
+/**
+ * Active toppings, in menu order. Cached like the menu (display only).
+ * Checkout does NOT use this: lib/pricing.ts reads prices fresh.
+ */
+export async function getToppings(): Promise<Topping[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("menu");
+
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("toppings")
+    .select("id, name, description, portion, price_kobo, is_available")
+    .eq("is_active", true)
+    .order("sort_order");
+
+  if (error) throw new Error(`Could not load toppings: ${error.message}`);
+
+  return (data ?? []).map((t) => ({
+    id: t.id,
+    name: t.name,
+    description: t.description,
+    portion: t.portion,
+    priceKobo: t.price_kobo,
+    isAvailable: t.is_available,
+  }));
 }

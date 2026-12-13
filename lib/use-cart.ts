@@ -1,21 +1,28 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import {
-  changeQty,
-  getServerSnapshot,
-  getSnapshot,
-  subscribe,
-} from "@/lib/cart-store";
+import { getServerSnapshot, getSnapshot, plainKey, subscribe } from "@/lib/cart-store";
 
-/** Current cart (variantId -> qty). Re-renders when the cart changes. */
+/** Current cart (a list of lines). Re-renders when the cart changes. */
 export function useCart() {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
+/** Total number of items, for the header badge. */
 export function useCartCount() {
-  const cart = useCart();
-  return Object.values(cart).reduce((sum, qty) => sum + qty, 0);
+  return useCart().reduce((sum, line) => sum + line.qty, 0);
 }
 
-export { changeQty };
+/** Quantity of the plain version (no toppings, no note) of one size, for menu cards. */
+export function usePlainQty(variantId: string) {
+  const key = plainKey(variantId);
+  return useCart().find((l) => l.key === key)?.qty ?? 0;
+}
+
+export {
+  addLine,
+  changeLineQty,
+  changePlainQty,
+  clearCart,
+  removeLine,
+} from "@/lib/cart-store";

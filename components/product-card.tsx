@@ -5,12 +5,13 @@ import Link from "next/link";
 import type { Listing } from "@/lib/menu";
 import { formatNaira } from "@/lib/money";
 import { productImage } from "@/lib/product-images";
-import { changeQty, useCart } from "@/lib/use-cart";
+import { changePlainQty, usePlainQty } from "@/lib/use-cart";
 
 /**
  * One card = one product + size.
  * - Tapping the card opens that listing's product page.
- * - "+" adds it to the cart and turns into a − qty + stepper.
+ * - "+" adds the plain version (no toppings, no note) to the cart and turns
+ *   into a − qty + stepper. Toppings and notes are added on the product page.
  *
  * Why the link is "stretched" instead of wrapping the whole card in <a>:
  * HTML doesn't allow a <button> inside an <a>. So the link sits on the name,
@@ -25,7 +26,7 @@ export function ProductCard({
   listing: Listing;
   showBestSellerTag: boolean;
 }) {
-  const qty = useCart()[listing.variantId] ?? 0;
+  const qty = usePlainQty(listing.variantId);
   const soldOut = !listing.isAvailable;
   const image = productImage(listing);
   const fullName = `${listing.name} ${listing.label}`;
@@ -75,7 +76,7 @@ export function ProductCard({
             (qty === 0 ? (
               <button
                 type="button"
-                onClick={() => changeQty(listing.variantId, 1)}
+                onClick={() => changePlainQty(listing.variantId, 1)}
                 aria-label={`Add ${fullName} to cart`}
                 className="relative z-10 flex size-[34px] items-center justify-center rounded-full bg-white pb-0.5 text-[22px] leading-none text-black hover:bg-flamingo min-[481px]:size-9"
               >
@@ -83,13 +84,13 @@ export function ProductCard({
               </button>
             ) : (
               <div className="relative z-10 flex items-center gap-0.5 rounded-full bg-white p-0.5 text-ink">
-                <StepButton label={`Remove one ${fullName}`} onClick={() => changeQty(listing.variantId, -1)}>
+                <StepButton label={`Remove one ${fullName}`} onClick={() => changePlainQty(listing.variantId, -1)}>
                   −
                 </StepButton>
                 <b className="min-w-[18px] text-center text-[15px]" aria-live="polite">
                   {qty}
                 </b>
-                <StepButton label={`Add one more ${fullName}`} onClick={() => changeQty(listing.variantId, 1)}>
+                <StepButton label={`Add one more ${fullName}`} onClick={() => changePlainQty(listing.variantId, 1)}>
                   +
                 </StepButton>
               </div>
