@@ -4,7 +4,7 @@ import Link from "next/link";
 // bottom of the window even when the page content is short.
 export function SiteFooter() {
   return (
-    <footer className="bg-plum text-white">
+    <footer className="site-chrome bg-plum text-white">
       <div className="mx-auto grid w-full max-w-[1100px] grid-cols-1 gap-5 px-3 py-8 min-[481px]:grid-cols-2 min-[481px]:gap-6 min-[481px]:px-4 min-[721px]:grid-cols-4 min-[721px]:gap-8 min-[721px]:pb-11 min-[721px]:pt-10">
         <FooterColumn title="Jarms Delight">
           <p>Greek yogurt, parfaits, granola and bread.</p>

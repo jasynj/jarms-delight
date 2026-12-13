@@ -34,3 +34,12 @@ body {
     transform: translateY(-8px);
   }
 }
+
+/*
+ * Staff pages (/staff) have their own header. While a staff page is on
+ * screen, hide the customer header (cart, menu links) and footer.
+ * :has() = "body that contains a .staff-area". Pure CSS, no extra JavaScript.
+ */
+body:has(.staff-area) .site-chrome {
+  display: none;
+}

@@ -44,6 +44,8 @@ type Order = {
   order_number: number;
   status: string;
   payment_status: string;
+  rider_name: string | null;
+  rider_phone: string | null;
   paystack_reference: string;
   area_name: string | null;
   scheduled_date: string | null;
@@ -69,7 +71,7 @@ async function loadOrder(token: string) {
   const { data } = await createAdminClient()
     .from("orders")
     .select(
-      "id, order_number, status, payment_status, paystack_reference, area_name, scheduled_date, subtotal_kobo, delivery_fee_kobo, total_kobo, rejection_reason, expires_at, created_at, items:order_items(id, product_name, variant_label, unit_price_kobo, quantity, line_total_kobo, note, toppings:order_item_toppings(topping_name, quantity, unit_price_kobo))"
+      "id, order_number, status, payment_status, paystack_reference, area_name, scheduled_date, subtotal_kobo, delivery_fee_kobo, total_kobo, rejection_reason, rider_name, rider_phone, expires_at, created_at, items:order_items(id, product_name, variant_label, unit_price_kobo, quantity, line_total_kobo, note, toppings:order_item_toppings(topping_name, quantity, unit_price_kobo))"
     )
     .eq("tracking_token", token)
     .order("created_at", { referencedTable: "order_items" })
@@ -122,7 +124,12 @@ async function OrderDetails({
         {order.area_name && ` to ${order.area_name}`}
       </p>
 
-      <StatusBox status={status} rejectionReason={order.rejection_reason} />
+      <StatusBox
+        status={status}
+        rejectionReason={order.rejection_reason}
+        refunded={order.payment_status === "refunded"}
+        rider={order.rider_name ? `${order.rider_name}${order.rider_phone ? `, ${order.rider_phone}` : ""}` : null}
+      />
 
       <h2 className="mb-2 mt-8 text-lg font-bold">Your items</h2>
       <ul className="divide-y divide-line border-y border-line">
@@ -185,7 +192,17 @@ const STEPS = [
   { key: "delivered", label: "Delivered" },
 ];
 
-function StatusBox({ status, rejectionReason }: { status: string; rejectionReason: string | null }) {
+function StatusBox({
+  status,
+  rejectionReason,
+  refunded,
+  rider,
+}: {
+  status: string;
+  rejectionReason: string | null;
+  refunded: boolean;
+  rider: string | null;
+}) {
   if (status === "pending_payment") {
     return (
       <Notice tone="wait" title="Waiting for payment">
@@ -207,8 +224,11 @@ function StatusBox({ status, rejectionReason }: { status: string; rejectionReaso
   if (status === "rejected") {
     return (
       <Notice tone="bad" title="Sorry, we couldn't take this order">
-        {rejectionReason ?? "We're unable to make it this time."} We will refund your payment in full. Chat with us
-        on WhatsApp if you have questions.
+        {rejectionReason ?? "We're unable to make it this time."}{" "}
+        {refunded
+          ? "We have refunded your payment in full. Banks can take a few days to show it."
+          : "We will refund your payment in full."}{" "}
+        Chat with us on WhatsApp if you have questions.
       </Notice>
     );
   }
@@ -231,6 +251,9 @@ function StatusBox({ status, rejectionReason }: { status: string; rejectionReaso
             <span className={done ? "font-semibold" : "text-muted"}>
               {s.label}
               {i === current && <span className="sr-only"> (current step)</span>}
+              {s.key === "out_for_delivery" && i === current && rider && (
+                <span className="block text-sm font-normal text-muted">Rider: {rider}</span>
+              )}
             </span>
           </li>
         );
