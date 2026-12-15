@@ -50,7 +50,7 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/staff">["sea
   // Reads go through the staff member's own login, so Row Level Security
   // (private.is_staff()) decides what they can see.
   const supabase = await createStaffClient();
-  const now = requestTime();
+  const now = await requestTime();
   const since = new Date(now - 3 * 86400000).toISOString(); // "Done" shows the last 3 days
 
   const [newQ, activeQ, doneQ, flaggedQ] = await Promise.all([

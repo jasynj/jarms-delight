@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createStaffClient } from "@/lib/supabase/server";
 
 export type Staff = {
@@ -35,6 +36,10 @@ export async function getStaff(): Promise<Staff | null> {
 
 /** For staff pages: not staff -> straight to the login page. */
 export async function requireStaff(): Promise<Staff> {
+  // Marks the page as "per request" before anything reads the clock. The
+  // Supabase login check reads Date.now() to see if the session has expired,
+  // and Next 16 refuses clock reads that could end up in a prerendered page.
+  await connection();
   const staff = await getStaff();
   if (!staff) redirect("/staff/login");
   return staff;

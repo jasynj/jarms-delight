@@ -19,22 +19,22 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // ---------- Log in / log out ----------
 
-export type LoginState = { error: string | null };
+export type LoginState = { error: string | null; email?: string };
 
 export async function logIn(_prev: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get("email") ?? "").trim().slice(0, 200);
   const password = String(form.get("password") ?? "").slice(0, 200);
-  if (!email || !password) return { error: "Enter your email and password." };
+  if (!email || !password) return { error: "Enter your email and password.", email };
 
   const supabase = await createStaffClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   // Same message for "no such email" and "wrong password", so nobody can use
   // this form to find out which emails have accounts.
-  if (error) return { error: "That email and password don't match. Try again." };
+  if (error) return { error: "That email and password don't match. Try again.", email };
 
   if (!(await getStaff())) {
     await supabase.auth.signOut();
-    return { error: "This account isn't allowed into the staff area. Ask Jason to switch it on." };
+    return { error: "This account isn't allowed into the staff area. Ask Jason to switch it on.", email };
   }
   redirect("/staff");
 }

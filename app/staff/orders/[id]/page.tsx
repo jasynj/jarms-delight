@@ -89,7 +89,7 @@ async function OrderDetail({ params }: { params: PageProps<"/staff/orders/[id]">
     data?.forEach((p) => names.set(p.user_id, p.full_name ?? "Staff"));
   }
 
-  const now = requestTime();
+  const now = await requestTime();
   const late = isOverdue(o, now);
   const phoneDigits = o.customer_phone.replace(/\D/g, "");
   const lagosTime = new Intl.DateTimeFormat("en-NG", {

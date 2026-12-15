@@ -1,5 +1,7 @@
 /** Shared wording and rules for the staff pages. Plain words: Mum and the manager use this. */
 
+import { connection } from "next/server";
+
 export const OVERDUE_MINUTES = 15;
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -44,7 +46,12 @@ export function isOverdue(o: { status: string; paid_at: string | null }, now: nu
  * render once per request (and again on each 20-second refresh), so reading
  * the clock here is safe; the lint rule against it is aimed at browser
  * components that re-render many times.
+ *
+ * `await connection()` tells Next this value belongs to the request, so it is
+ * never baked into a prerendered page. Without it Next 16 (cacheComponents)
+ * reports "encountered Date.now() while prerendering".
  */
-export function requestTime(): number {
+export async function requestTime(): Promise<number> {
+  await connection();
   return Date.now();
 }

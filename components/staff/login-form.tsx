@@ -14,6 +14,9 @@ export function LoginForm() {
           type="email"
           autoComplete="username"
           required
+          // React clears the form after each try; keep the email so only the
+          // password needs typing again.
+          defaultValue={state.email}
           className="mt-1 w-full rounded-[10px] border border-line px-3 py-3 text-base"
         />
       </label>
