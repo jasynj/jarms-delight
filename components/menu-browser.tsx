@@ -1,24 +1,58 @@
 "use client";
 
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import type { Listing } from "@/lib/menu";
 import { CATEGORY_TABS } from "@/lib/menu-config";
 import { ProductCard } from "@/components/product-card";
 
 /**
- * Category tabs + "Best sellers" + the menu grid.
+ * Search box + category tabs + "Best sellers" + the menu grid.
  *
  * The server sends the full, already-ordered list once (18 small items), and
  * switching tabs just filters it in the browser: instant, no extra data used.
  */
 export function MenuBrowser({ listings }: { listings: Listing[] }) {
   const [tab, setTab] = useState("all");
+  const [query, setQuery] = useState("");
+  // Typing stays smooth on slow phones: the grid re-filters just after the keystroke.
+  const search = useDeferredValue(query.trim());
 
   // Only show tabs for categories that have something on the menu.
   const tabs = [
     { id: "all", label: "All" },
     ...CATEGORY_TABS.filter((t) => listings.some((l) => l.category === t.id)),
   ];
+
+  if (search) {
+    const results = listings.filter((l) => matches(l, search));
+    return (
+      <>
+        <SearchBox value={query} onChange={setQuery} />
+        <SectionHead title={`Results for "${search}"`} />
+        <div className="pb-10">
+          {results.length > 0 ? (
+            <Grid>
+              {results.map((l) => (
+                <ProductCard key={l.variantId} listing={l} showBestSellerTag={l.isBestSeller} />
+              ))}
+            </Grid>
+          ) : (
+            <div className="py-8 text-center">
+              <p className="font-semibold">Nothing matches &ldquo;{search}&rdquo;.</p>
+              <p className="mt-1 text-sm text-muted">Try &ldquo;parfait&rdquo;, &ldquo;granola&rdquo; or a size like &ldquo;1 L&rdquo;.</p>
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="mt-4 rounded-full border border-brand px-5 py-2 text-sm font-semibold text-brand"
+              >
+                Show the full menu
+              </button>
+            </div>
+          )}
+        </div>
+      </>
+    );
+  }
 
   const isAll = tab === "all";
   // Best sellers box: All tab only, in-stock only.
@@ -31,6 +65,7 @@ export function MenuBrowser({ listings }: { listings: Listing[] }) {
 
   return (
     <>
+      <SearchBox value={query} onChange={setQuery} />
       {/*
         Tabs stay on one line and scroll sideways when they don't fit.
         The auto margins on the first/last tab center them when they do fit.
@@ -96,6 +131,61 @@ export function MenuBrowser({ listings }: { listings: Listing[] }) {
         </Grid>
       </div>
     </>
+  );
+}
+
+/**
+ * Search matches name, size and category, and is forgiving:
+ * - "yoghurt" and "yogurt" are the same word
+ * - "500ml" matches "500 ml"
+ * - every word typed must match ("parfait 1 l"), in any order
+ */
+const CATEGORY_LABEL = new Map(CATEGORY_TABS.map((t) => [t.id, t.label]));
+
+function normalise(text: string) {
+  return text.toLowerCase().replace(/yoghurt/g, "yogurt").replace(/\s+/g, " ");
+}
+
+function matches(l: Listing, search: string) {
+  const text = normalise(`${l.name} ${l.label} ${l.category} ${CATEGORY_LABEL.get(l.category) ?? ""}`);
+  const compact = text.replace(/ /g, "");
+  return normalise(search)
+    .split(" ")
+    .filter(Boolean)
+    .every((word) => text.includes(word) || compact.includes(word));
+}
+
+function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div role="search" className="relative mx-auto mt-4 max-w-[520px]">
+      <label htmlFor="menu-search" className="sr-only">
+        Search the menu
+      </label>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        id="menu-search"
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Search parfait, granola, 1 L..."
+        autoComplete="off"
+        enterKeyHint="search"
+        maxLength={60}
+        // 16px text stops iPhones zooming in when the box is tapped.
+        className="w-full rounded-full border border-line bg-white py-2.5 pl-10 pr-4 text-base outline-none focus:border-brand"
+      />
+    </div>
   );
 }
 

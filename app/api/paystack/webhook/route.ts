@@ -7,7 +7,9 @@ import { isValidSignature } from "@/lib/paystack";
  * customer closed their browser before coming back to us. Set the URL in the
  * Paystack dashboard (Settings, API Keys & Webhooks) once the site is live:
  *   https://<our domain>/api/paystack/webhook
- * It can't reach localhost, so it's tested after deploying.
+ * Paystack can't reach localhost, so locally it's tested by POSTing events
+ * signed with the TEST secret key (done 15 Dec: bad signature, wrong amount,
+ * unknown reference, first delivery and a resend all behaved).
  *
  * Steps: check the signature on the RAW body -> save the event once
  * (paystack_events.event_key is unique, so a resent, already handled event
