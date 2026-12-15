@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCartCount } from "@/lib/use-cart";
 
-// About and Contact pages don't exist yet, so they point at "#" for now.
+// Main pages, shown in the header bar and the phone menu.
 const NAV = [
   { href: "/menu", label: "Menu" },
-  { href: "#", label: "About" },
-  { href: "#", label: "Contact and FAQ" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact and FAQ" },
 ];
 
 /**
@@ -41,7 +41,7 @@ export function SiteHeader() {
     <>
       <header className="site-chrome sticky top-0 z-20 border-b border-line bg-white">
         <div className="mx-auto flex h-16 w-full max-w-[1100px] items-center justify-between gap-2 px-3 min-[481px]:px-4 min-[769px]:h-20 min-[769px]:gap-6">
-          <Link href="/menu" className="flex flex-none items-center gap-2 min-[481px]:gap-3">
+          <Link href="/" className="flex flex-none items-center gap-2 min-[481px]:gap-3">
             <Image
               src="/brand/logo-mark.webp"
               alt=""

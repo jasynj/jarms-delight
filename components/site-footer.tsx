@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { INSTAGRAM_HANDLE, KITCHEN_ADDRESS, WHATSAPP_DISPLAY, whatsappLink } from "@/lib/contact";
 
 // Plum footer. The page layout (flex column + flex-1 main) keeps it at the
 // bottom of the window even when the page content is short.
@@ -10,23 +11,23 @@ export function SiteFooter() {
           <p>Greek yogurt, parfaits, granola and bread.</p>
           <p>Made fresh in Lagos.</p>
         </FooterColumn>
-        <FooterColumn title="Pickup">
-          <p>10b Adebayo Munis Close, Gbagada Phase 2, Shomolu, Lagos</p>
-          <p>Mon to Sat, 10am to 5pm</p>
-          <p>Sundays: church pickup in Ikeja</p>
+        <FooterColumn title="Delivery">
+          <p>Across Lagos, Mon to Sat, 10am to 5pm</p>
+          <p>Want to pick up instead? We arrange pickups on WhatsApp.</p>
+          <p>Kitchen: {KITCHEN_ADDRESS}</p>
         </FooterColumn>
         <FooterColumn title="Contact">
-          <a href="https://wa.me/2349086219969" className="hover:text-white hover:underline">
-            WhatsApp +234 908 621 9969
+          <a href={whatsappLink()} className="hover:text-white hover:underline">
+            WhatsApp {WHATSAPP_DISPLAY}
           </a>
-          <a href="https://instagram.com/jarmsdelight" className="hover:text-white hover:underline">
-            Instagram @jarmsdelight
+          <a href={`https://instagram.com/${INSTAGRAM_HANDLE}`} className="hover:text-white hover:underline">
+            Instagram @{INSTAGRAM_HANDLE}
           </a>
         </FooterColumn>
         <FooterColumn title="Pages">
           <Link href="/menu" className="hover:text-white hover:underline">Menu</Link>
-          <Link href="#" className="hover:text-white hover:underline">About</Link>
-          <Link href="#" className="hover:text-white hover:underline">Contact and FAQ</Link>
+          <Link href="/about" className="hover:text-white hover:underline">About</Link>
+          <Link href="/contact" className="hover:text-white hover:underline">Contact and FAQ</Link>
         </FooterColumn>
       </div>
     </footer>

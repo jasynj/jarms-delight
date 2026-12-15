@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useState, useSyncExternalStore } from "react";
 import type { Listing } from "@/lib/menu";
 import { CATEGORY_TABS } from "@/lib/menu-config";
 import { ProductCard } from "@/components/product-card";
@@ -12,7 +12,10 @@ import { ProductCard } from "@/components/product-card";
  * switching tabs just filters it in the browser: instant, no extra data used.
  */
 export function MenuBrowser({ listings }: { listings: Listing[] }) {
-  const [tab, setTab] = useState("all");
+  // The homepage category tiles link to /menu#parfait etc. The hash is read in
+  // the browser (the menu page stays cached), and a tap on a tab wins after that.
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash.slice(1), () => "");
+  const [picked, setTab] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   // Typing stays smooth on slow phones: the grid re-filters just after the keystroke.
   const search = useDeferredValue(query.trim());
@@ -54,6 +57,7 @@ export function MenuBrowser({ listings }: { listings: Listing[] }) {
     );
   }
 
+  const tab = picked ?? (tabs.some((t) => t.id === hash) ? hash : "all");
   const isAll = tab === "all";
   // Best sellers box: All tab only, in-stock only.
   const bestSellers = listings.filter((l) => l.isBestSeller && l.isAvailable);
@@ -132,6 +136,17 @@ export function MenuBrowser({ listings }: { listings: Listing[] }) {
       </div>
     </>
   );
+}
+
+function subscribeHash(cb: () => void) {
+  // Check once straight after the page wakes up: React keeps the server's
+  // value ("") from the first render, so this makes it read the real hash.
+  const t = setTimeout(cb, 0);
+  window.addEventListener("hashchange", cb);
+  return () => {
+    clearTimeout(t);
+    window.removeEventListener("hashchange", cb);
+  };
 }
 
 /**
