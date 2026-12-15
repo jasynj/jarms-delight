@@ -209,12 +209,18 @@ export async function startCheckout(input: {
 
 /**
  * Where Paystack should send the customer back to.
- * In production this MUST come from SITE_URL (set in Vercel), not from the
+ * On Vercel this MUST come from environment variables, never from the
  * request: a faked Host header could otherwise point the redirect elsewhere.
+ * - SITE_URL (set by us in Vercel) always wins.
+ * - Preview links: Vercel itself sets VERCEL_BRANCH_URL / VERCEL_URL (no
+ *   "https://"), so a preview works without setting SITE_URL. Never used for
+ *   the live site, which must have SITE_URL.
  */
 async function siteOrigin(): Promise<string> {
   const fromEnv = process.env.SITE_URL?.replace(/\/$/, "");
   if (fromEnv) return fromEnv;
+  const vercelHost = process.env.VERCEL_BRANCH_URL || process.env.VERCEL_URL;
+  if (process.env.VERCEL_ENV === "preview" && vercelHost) return `https://${vercelHost}`;
   if (process.env.NODE_ENV === "production") throw new Error("Set SITE_URL in the environment.");
   const h = await headers();
   return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:3000"}`;

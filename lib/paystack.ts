@@ -13,10 +13,15 @@ const API = "https://api.paystack.co";
 function secretKey() {
   const key = process.env.PAYSTACK_SECRET_KEY;
   if (!key) throw new Error("Missing PAYSTACK_SECRET_KEY. Add it to .env.local and restart `npm run dev`.");
-  // Belt and braces while we build: refuse live keys outside production, so a
-  // test on a laptop can never charge a real card.
-  if (process.env.NODE_ENV !== "production" && !key.startsWith("sk_test_")) {
-    throw new Error("Use a Paystack TEST secret key (sk_test_...) in development.");
+  // Belt and braces: refuse live keys everywhere except the real live site,
+  // so a laptop or a Vercel preview link can never charge a real card.
+  // VERCEL_ENV is set by Vercel ("production" | "preview" | "development");
+  // on a laptop it's missing and NODE_ENV decides.
+  const isLiveSite = process.env.VERCEL_ENV
+    ? process.env.VERCEL_ENV === "production"
+    : process.env.NODE_ENV === "production";
+  if (!isLiveSite && !key.startsWith("sk_test_")) {
+    throw new Error("Use a Paystack TEST secret key (sk_test_...) outside the live site.");
   }
   return key;
 }
