@@ -50,9 +50,6 @@ export function SiteFooter() {
                 className="h-auto w-[160px] lg:w-[240px]"
               />
             </Link>
-            <p className="mt-5 max-w-[420px] text-[17px] leading-relaxed text-pink-100">
-              Greek yogurt, parfaits, granola and bread, made fresh in Lagos.
-            </p>
 
             <h2 className="mt-10 text-lg font-bold">Fresh news from Jarms Delight</h2>
             <p className="mt-1.5 max-w-[440px] text-[15px] text-pink-100">
