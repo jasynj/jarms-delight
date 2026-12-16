@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ClearCartOnPaid } from "@/components/clear-cart-on-paid";
 import { confirmPayment } from "@/lib/confirm-payment";
 import { formatNaira } from "@/lib/money";
+import { pickupWindow } from "@/lib/pickup";
 import { formatDate } from "@/lib/store-hours";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -48,6 +49,10 @@ type Order = {
   rider_phone: string | null;
   paystack_reference: string;
   area_name: string | null;
+  fulfillment_type: "delivery" | "pickup";
+  pickup_location_name: string | null;
+  pickup_address: string | null;
+  place: { opens_at: string; closes_at: string } | null;
   scheduled_date: string | null;
   subtotal_kobo: number;
   delivery_fee_kobo: number;
@@ -71,7 +76,7 @@ async function loadOrder(token: string) {
   const { data } = await createAdminClient()
     .from("orders")
     .select(
-      "id, order_number, status, payment_status, paystack_reference, area_name, scheduled_date, subtotal_kobo, delivery_fee_kobo, total_kobo, rejection_reason, rider_name, rider_phone, expires_at, created_at, items:order_items(id, product_name, variant_label, unit_price_kobo, quantity, line_total_kobo, note, toppings:order_item_toppings(topping_name, quantity, unit_price_kobo))"
+      "id, order_number, status, payment_status, paystack_reference, area_name, fulfillment_type, pickup_location_name, pickup_address, place:pickup_locations(opens_at, closes_at), scheduled_date, subtotal_kobo, delivery_fee_kobo, total_kobo, rejection_reason, rider_name, rider_phone, expires_at, created_at, items:order_items(id, product_name, variant_label, unit_price_kobo, quantity, line_total_kobo, note, toppings:order_item_toppings(topping_name, quantity, unit_price_kobo))"
     )
     .eq("tracking_token", token)
     .order("created_at", { referencedTable: "order_items" })
@@ -118,13 +123,38 @@ async function OrderDetails({
         </div>
       )}
 
+      {query.checking === "1" && !paid && (
+        <div role="status" className="mt-6 rounded-[14px] bg-gold p-4 text-gold-ink">
+          <p className="font-bold">Checking your payment with Paystack</p>
+          <p className="mt-1 text-sm">Please don&apos;t pay again. Tap Refresh status in a minute.</p>
+        </div>
+      )}
+
       <h1 className="pt-6 text-[28px] font-bold min-[481px]:text-[34px]">Order #{order.order_number}</h1>
-      <p className="mt-1 text-muted">
-        {order.scheduled_date ? `Delivery on ${formatDate(order.scheduled_date)}` : "Delivery as soon as possible"}
-        {order.area_name && ` to ${order.area_name}`}
-      </p>
+      {order.fulfillment_type === "pickup" ? (
+        <div className="mt-4 rounded-[14px] border border-line p-4">
+          <p className="font-bold">Pickup at {order.pickup_location_name}</p>
+          {order.pickup_address && <p className="mt-0.5">{order.pickup_address}</p>}
+          {order.scheduled_date && (
+            <p className="mt-1 font-semibold">
+              {formatDate(order.scheduled_date)}
+              {order.place && `, ${pickupWindow({ opensAt: order.place.opens_at.slice(0, 5), closesAt: order.place.closes_at.slice(0, 5) })}`}{" "}
+              <span className="font-normal text-muted">(Lagos time)</span>
+            </p>
+          )}
+          <p className="mt-2 text-sm text-muted">
+            Can&apos;t make it at that time? Message us on WhatsApp and we&apos;ll sort it out.
+          </p>
+        </div>
+      ) : (
+        <p className="mt-1 text-muted">
+          {order.scheduled_date ? `Delivery on ${formatDate(order.scheduled_date)}` : "Delivery as soon as possible"}
+          {order.area_name && ` to ${order.area_name}`}
+        </p>
+      )}
 
       <StatusBox
+        pickup={order.fulfillment_type === "pickup"}
         status={status}
         rejectionReason={order.rejection_reason}
         refunded={order.payment_status === "refunded"}
@@ -153,7 +183,10 @@ async function OrderDetails({
 
       <dl className="mt-4 space-y-1">
         <Row label="Subtotal" value={formatNaira(order.subtotal_kobo)} />
-        <Row label="Delivery" value={formatNaira(order.delivery_fee_kobo)} />
+        <Row
+          label={order.fulfillment_type === "pickup" ? "Pickup" : "Delivery"}
+          value={order.fulfillment_type === "pickup" ? "Free" : formatNaira(order.delivery_fee_kobo)}
+        />
         <Row label={paid ? "Total paid" : "Total"} value={formatNaira(order.total_kobo)} bold />
       </dl>
 
@@ -191,13 +224,22 @@ const STEPS = [
   { key: "out_for_delivery", label: "Out for delivery" },
   { key: "delivered", label: "Delivered" },
 ];
+const PICKUP_STEPS = [
+  { key: "paid", label: "Paid" },
+  { key: "accepted", label: "Accepted by the kitchen" },
+  { key: "preparing", label: "Being made" },
+  { key: "ready_for_pickup", label: "Ready for pickup" },
+  { key: "collected", label: "Collected" },
+];
 
 function StatusBox({
+  pickup,
   status,
   rejectionReason,
   refunded,
   rider,
 }: {
+  pickup: boolean;
   status: string;
   rejectionReason: string | null;
   refunded: boolean;
@@ -233,10 +275,11 @@ function StatusBox({
     );
   }
 
-  const current = STEPS.findIndex((s) => s.key === status);
+  const steps = pickup ? PICKUP_STEPS : STEPS;
+  const current = steps.findIndex((s) => s.key === status);
   return (
     <ol className="mt-6 space-y-0" aria-label="Order progress">
-      {STEPS.map((s, i) => {
+      {steps.map((s, i) => {
         const done = i <= current;
         return (
           <li key={s.key} className="flex items-center gap-3 py-1.5">

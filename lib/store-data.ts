@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import type { PickupLocation } from "@/lib/pickup";
 import type { DayHours } from "@/lib/store-hours";
 
 /**
@@ -32,7 +33,7 @@ export async function fetchStoreHours(): Promise<DayHours[]> {
   return (data ?? []).map((h) => ({
     day: h.day_of_week,
     isOpen: h.is_open,
-    opensAt: h.opens_at?.slice(0, 5) ?? null, // "10:00:00" -> "10:00"
+    opensAt: h.opens_at?.slice(0, 5) ?? null, // "08:00:00" -> "08:00"
     closesAt: h.closes_at?.slice(0, 5) ?? null,
   }));
 }
@@ -59,4 +60,33 @@ export async function fetchDeliveryAreas(): Promise<DeliveryArea[]> {
     })
     .sort((a, b) => a.sort - b.sort || a.area.name.localeCompare(b.area.name))
     .map((x) => x.area);
+}
+
+export async function getPickupLocations(): Promise<PickupLocation[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("store");
+  return fetchPickupLocations();
+}
+
+/** Active pickup places (RLS hides the rest), in display order. Uncached. */
+export async function fetchPickupLocations(): Promise<PickupLocation[]> {
+  const { data, error } = await createPublicClient()
+    .from("pickup_locations")
+    .select("id, slug, name, address, open_days, opens_at, closes_at, preorder_cutoff_hours")
+    .eq("is_active", true)
+    .order("sort_order");
+  if (error) throw new Error(`Could not load pickup places: ${error.message}`);
+  return (data ?? [])
+    .filter((p) => p.opens_at && p.closes_at && p.open_days?.length)
+    .map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      address: p.address ?? "",
+      openDays: p.open_days,
+      opensAt: p.opens_at.slice(0, 5),
+      closesAt: p.closes_at.slice(0, 5),
+      cutoffHours: p.preorder_cutoff_hours ?? 0,
+    }));
 }

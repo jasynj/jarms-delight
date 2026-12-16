@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CheckoutForm } from "@/components/checkout-form";
-import { getDeliveryAreas, getStoreHours } from "@/lib/store-data";
+import { getDeliveryAreas, getPickupLocations, getStoreHours } from "@/lib/store-data";
 
 export const metadata: Metadata = {
   title: "Checkout | Jarms Delight",
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Checkout. Opening hours and delivery areas come from the (cached) database
+ * Checkout. Opening hours, delivery areas and pickup places come from the (cached) database
  * for display; the Pay button's Server Function re-reads everything fresh.
  * The form itself is a Client Component because the cart is in localStorage.
  */
@@ -27,6 +27,6 @@ export default function CheckoutPage() {
 }
 
 async function CheckoutData() {
-  const [hours, areas] = await Promise.all([getStoreHours(), getDeliveryAreas()]);
-  return <CheckoutForm hours={hours} areas={areas} />;
+  const [hours, areas, places] = await Promise.all([getStoreHours(), getDeliveryAreas(), getPickupLocations()]);
+  return <CheckoutForm hours={hours} areas={areas} places={places} />;
 }

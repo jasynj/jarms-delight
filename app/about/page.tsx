@@ -36,7 +36,7 @@ export default function AboutPage() {
         <div className="mt-8 grid grid-cols-1 gap-3 min-[481px]:grid-cols-3">
           {[
             ["Made fresh", "Everything is made in our own kitchen."],
-            ["Delivered across Lagos", "Choose your area and delivery day at checkout."],
+            ["Delivery or pickup", "Delivered across Lagos, or collect free in Gbagada or at Dominion City, Ikeja."],
             ["Events welcome", "Bulk orders for parties, offices and church programmes."],
           ].map(([title, text]) => (
             <div key={title} className="rounded-[14px] bg-offwhite p-4">

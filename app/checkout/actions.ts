@@ -2,9 +2,11 @@
 
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { confirmPayment } from "@/lib/confirm-payment";
 import { initializeTransaction } from "@/lib/paystack";
+import { pickupDates } from "@/lib/pickup";
 import { InvalidCartError, parseCartInput, priceCart } from "@/lib/pricing";
-import { fetchDeliveryAreas, fetchStoreHours } from "@/lib/store-data";
+import { fetchDeliveryAreas, fetchPickupLocations, fetchStoreHours } from "@/lib/store-data";
 import { isOpenNow, scheduleDates } from "@/lib/store-hours";
 
 /**
@@ -16,11 +18,15 @@ import { isOpenNow, scheduleDates } from "@/lib/store-hours";
  *    checkout; the customer fixes their cart themselves.
  * 3. If the total differs from what the customer was shown (a price changed
  *    while they were on the page), stop and show them the new total first.
- * 4. Check the delivery area (fee from the database) and the delivery time
- *    against opening hours.
+ * 4. Delivery: check the area (fee from the database) and the delivery time
+ *    against opening hours. Pickup: check the place and the pickup day
+ *    against that place's own days, hours and order deadline. No fee.
  * 5. Save the order as "pending_payment" in one transaction (create_order),
  *    which also cancels this browser's previous unpaid attempt.
- * 6. Ask Paystack for a payment page and send the customer there.
+ * 6. Ask Paystack to start the payment. The browser opens it as a popup over
+ *    the checkout page (access_code); the authorization_url is the fallback
+ *    if the popup can't load. Either way, only confirmCheckout / the callback
+ *    / the webhook (all via Paystack's verify API) can mark the order paid.
  *
  * Server Functions can be called with a hand-made POST request, so every
  * input is treated as untrusted.
@@ -30,6 +36,9 @@ export type CheckoutDetails = {
   name: string;
   phone: string;
   email: string;
+  fulfilment: "delivery" | "pickup";
+  pickupId: string;
+  pickupDate: string; // "2026-12-20" for pickup, else ""
   areaId: string;
   address: string;
   landmark: string;
@@ -38,7 +47,7 @@ export type CheckoutDetails = {
 };
 
 export type StartCheckoutResult =
-  | { ok: true; paymentUrl: string; trackingToken: string }
+  | { ok: true; paymentUrl: string; accessCode: string; reference: string; trackingToken: string }
   | {
       ok: false;
       kind: "form" | "cart" | "price_changed" | "area" | "time" | "busy" | "error";
@@ -76,6 +85,9 @@ export async function startCheckout(input: {
   const address = clip(d.address, 300);
   const landmark = clip(d.landmark, 150);
   const areaId = clip(d.areaId, 40);
+  const pickup = d.fulfilment === "pickup";
+  const pickupId = clip(d.pickupId, 40);
+  const pickupDate = clip(d.pickupDate, 10);
   const when = d.when === "asap" ? "asap" : "scheduled";
   const date = clip(d.date, 10);
   const phone = normalisePhone(clip(d.phone, 30));
@@ -83,8 +95,12 @@ export async function startCheckout(input: {
   if (name.length < 2) return fail("form", "Please enter your name.", "name");
   if (!phone) return fail("form", "Please enter a Nigerian phone number, like 0803 123 4567.", "phone");
   if (!EMAIL.test(email)) return fail("form", "Please enter a valid email. Your receipt goes there.", "email");
-  if (!UUID.test(areaId)) return fail("form", "Please choose your delivery area.", "areaId");
-  if (address.length < 5) return fail("form", "Please enter your delivery address.", "address");
+  if (pickup) {
+    if (!UUID.test(pickupId)) return fail("form", "Please choose where you'll pick up.", "pickupId");
+  } else {
+    if (!UUID.test(areaId)) return fail("form", "Please choose your delivery area.", "areaId");
+    if (address.length < 5) return fail("form", "Please enter your delivery address.", "address");
+  }
   if (typeof input.attemptId !== "string" || !UUID.test(input.attemptId)) return fail("error", "Please refresh the page and try again.");
   const replacesToken =
     typeof input.replacesToken === "string" && UUID.test(input.replacesToken) ? input.replacesToken : null;
@@ -100,36 +116,57 @@ export async function startCheckout(input: {
     }
     if (lines.length === 0) return fail("cart", "Your cart is empty.");
 
-    const [priced, areas, hours] = await Promise.all([priceCart(lines), fetchDeliveryAreas(), fetchStoreHours()]);
+    const [priced, areas, hours, places] = await Promise.all([
+      priceCart(lines),
+      pickup ? Promise.resolve([]) : fetchDeliveryAreas(),
+      fetchStoreHours(),
+      pickup ? fetchPickupLocations() : Promise.resolve([]),
+    ]);
     if (priced.hasProblems) {
       return fail("cart", "Some items in your cart are no longer available. Please remove them, then pay.");
     }
 
-    // 4a. Area and fee (fresh) ---------------------------------------------
-    const area = areas.find((a) => a.id === areaId);
-    if (!area) return fail("area", "We don't deliver to that area online. Please chat with us on WhatsApp.", "areaId");
-    if (area.feeKobo === null) {
-      return fail("area", `Delivery to ${area.name} is priced on WhatsApp. Please chat with us there.`, "areaId");
+    const now = new Date();
+    let scheduledDate: string | null = null;
+    let feeKobo = 0;
+    let where: Record<string, string | null>;
+
+    if (pickup) {
+      // 4. Pickup place and day (fresh) ---------------------------------------
+      const place = places.find((p) => p.id === pickupId);
+      if (!place) return fail("area", "That pickup place isn't available. Please choose another.", "pickupId");
+      if (!pickupDates(place, now).includes(pickupDate)) {
+        return fail("time", "Please pick one of the pickup days shown.", "pickupDate");
+      }
+      scheduledDate = pickupDate;
+      where = { pickup_location_id: place.id, pickup_location_name: place.name, pickup_address: place.address };
+    } else {
+      // 4a. Area and fee (fresh) ---------------------------------------------
+      const area = areas.find((a) => a.id === areaId);
+      if (!area) return fail("area", "We don't deliver to that area online. Please chat with us on WhatsApp.", "areaId");
+      if (area.feeKobo === null) {
+        return fail("area", `Delivery to ${area.name} is priced on WhatsApp. Please chat with us there.`, "areaId");
+      }
+      feeKobo = area.feeKobo;
+
+      // 4b. Delivery time ----------------------------------------------------
+      if (when === "asap") {
+        if (!isOpenNow(hours, now)) {
+          return fail("time", "We're closed right now, so please pick a delivery date.", "when");
+        }
+      } else {
+        if (!scheduleDates(hours, now).includes(date)) {
+          return fail("time", "Please pick one of the delivery dates shown.", "date");
+        }
+        scheduledDate = date;
+      }
+      where = { area_id: area.id, area_name: area.name, delivery_address: address, delivery_landmark: landmark };
     }
 
     // 3. Price changed while they were looking? -----------------------------
-    const totalKobo = priced.subtotalKobo + area.feeKobo;
+    const totalKobo = priced.subtotalKobo + feeKobo;
     if (input.expectedTotalKobo !== totalKobo) {
       return fail("price_changed", "A price changed while you were checking out. Please check the new total, then pay.");
-    }
-
-    // 4b. Delivery time ------------------------------------------------------
-    const now = new Date();
-    let scheduledDate: string | null = null;
-    if (when === "asap") {
-      if (!isOpenNow(hours, now)) {
-        return fail("time", "We're closed right now, so please pick a delivery date.", "when");
-      }
-    } else {
-      if (!scheduleDates(hours, now).includes(date)) {
-        return fail("time", "Please pick one of the delivery dates shown.", "date");
-      }
-      scheduledDate = date;
     }
 
     // 5. Save the order (one transaction) -----------------------------------
@@ -141,13 +178,11 @@ export async function startCheckout(input: {
           customer_name: name,
           customer_phone: phone,
           customer_email: email,
-          area_id: area.id,
-          area_name: area.name,
-          delivery_address: address,
-          delivery_landmark: landmark,
+          fulfillment_type: pickup ? "pickup" : "delivery",
+          ...where,
           scheduled_date: scheduledDate,
           subtotal_kobo: priced.subtotalKobo,
-          delivery_fee_kobo: area.feeKobo,
+          delivery_fee_kobo: feeKobo,
           total_kobo: totalKobo,
           paystack_reference: reference,
         },
@@ -177,7 +212,7 @@ export async function startCheckout(input: {
       throw new Error(`create_order failed: ${error.message}`);
     }
 
-    // 6. Paystack payment page -----------------------------------------------
+    // 6. Start the Paystack payment ---------------------------------------------
     const origin = await siteOrigin();
     try {
       const tx = await initializeTransaction({
@@ -188,7 +223,13 @@ export async function startCheckout(input: {
         cancelUrl: `${origin}/checkout?payment=cancelled`,
         orderNumber: data.order_number,
       });
-      return { ok: true, paymentUrl: tx.authorization_url, trackingToken: data.tracking_token };
+      return {
+        ok: true,
+        paymentUrl: tx.authorization_url,
+        accessCode: tx.access_code,
+        reference,
+        trackingToken: data.tracking_token,
+      };
     } catch (e) {
       console.error(e);
       // No payment page, so this attempt can never be paid: close it now.
@@ -205,6 +246,27 @@ export async function startCheckout(input: {
     console.error(e);
     return fail("error", "Something went wrong on our side. Please try again, or order on WhatsApp.");
   }
+}
+
+/**
+ * Called by the checkout page when the Paystack popup says "success".
+ * The popup's word proves nothing (anyone can call this), so this asks
+ * Paystack's verify API through confirmPayment, the same path as the
+ * callback and the webhook. Only a verified, correct amount marks it paid.
+ */
+export type ConfirmCheckoutResult =
+  | { state: "paid"; trackingToken: string }
+  | { state: "checking"; trackingToken: string }
+  | { state: "not_paid" | "problem" };
+
+export async function confirmCheckout(reference: unknown): Promise<ConfirmCheckoutResult> {
+  if (typeof reference !== "string" || !/^JD-[0-9a-f-]{36}$/i.test(reference)) return { state: "not_paid" };
+  const r = await confirmPayment(reference, "callback");
+  if (r.state === "paid" || r.state === "already_paid") return { state: "paid", trackingToken: r.trackingToken };
+  // Couldn't reach Paystack: the tracking page checks again, and so does the webhook.
+  if (r.state === "error" && r.trackingToken) return { state: "checking", trackingToken: r.trackingToken };
+  if (r.state === "amount_mismatch") return { state: "problem" };
+  return { state: "not_paid" };
 }
 
 /**

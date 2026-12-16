@@ -20,8 +20,15 @@ const NEXT: Record<string, { action: string; label: string } | undefined> = {
   preparing: { action: "send", label: "Send out for delivery" },
   out_for_delivery: { action: "deliver", label: "Mark as delivered" },
 };
+// Pickup orders: no rider. Ready on the shelf, then the customer collects it.
+const NEXT_PICKUP: Record<string, { action: string; label: string } | undefined> = {
+  ...NEXT,
+  preparing: { action: "ready", label: "Mark ready for pickup" },
+  out_for_delivery: undefined,
+  ready_for_pickup: { action: "collect", label: "Mark as collected" },
+};
 const CAN_REJECT = ["paid", "accepted", "preparing"];
-const CAN_UNDO = ["accepted", "preparing", "out_for_delivery", "delivered", "rejected"];
+const CAN_UNDO = ["accepted", "preparing", "out_for_delivery", "delivered", "ready_for_pickup", "collected", "rejected"];
 
 type Panel = null | "send" | "reject";
 
@@ -31,7 +38,9 @@ export function OrderActions({
   paymentStatus,
   isOwner,
   reference,
+  pickup,
 }: {
+  pickup: boolean;
   orderId: string;
   status: string;
   paymentStatus: string;
@@ -56,7 +65,7 @@ export function OrderActions({
     });
   }
 
-  const next = NEXT[status];
+  const next = (pickup ? NEXT_PICKUP : NEXT)[status];
   const refundDue = status === "rejected" && paymentStatus === "paid";
   const big = "w-full rounded-full py-3.5 text-base font-bold disabled:opacity-60";
 
@@ -158,6 +167,7 @@ export function OrderActions({
         <p className="text-sm text-muted">Refunded. Nothing more to do.</p>
       )}
       {status === "delivered" && <p className="text-sm text-muted">Delivered. Nothing more to do.</p>}
+      {status === "collected" && <p className="text-sm text-muted">Collected. Nothing more to do.</p>}
 
       {isOwner && CAN_UNDO.includes(status) && paymentStatus !== "refunded" && panel === null && (
         <button

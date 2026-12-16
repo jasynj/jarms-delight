@@ -18,7 +18,7 @@ export const SCHEDULE_DAYS = 14;
 export type DayHours = {
   day: number; // 0 = Sunday ... 6 = Saturday
   isOpen: boolean;
-  opensAt: string | null; // "10:00"
+  opensAt: string | null; // "08:00"
   closesAt: string | null; // "17:00"
 };
 

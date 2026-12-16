@@ -3,7 +3,10 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * Paystack, server side only (the secret key must never reach a browser).
- * Docs: https://paystack.com/docs/payments/accept-payments (Standard / redirect).
+ * Docs: https://paystack.com/docs/payments/accept-payments
+ * We initialize every payment here (amount from the database), then the
+ * browser opens it as a popup with the access_code (InlineJS). The
+ * authorization_url / callback_url redirect is kept as a fallback.
  *
  * Amounts are in KOBO, which is also what Paystack uses for NGN, so no
  * conversion and no floats.
@@ -40,7 +43,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body.data;
 }
 
-/** Starts a payment; we send the customer to authorization_url. */
+/** Starts a payment. The browser opens access_code in the popup (or authorization_url as a fallback). */
 export function initializeTransaction(input: {
   email: string;
   amountKobo: number;
@@ -49,7 +52,7 @@ export function initializeTransaction(input: {
   cancelUrl: string;
   orderNumber: number;
 }) {
-  return call<{ authorization_url: string; reference: string }>("/transaction/initialize", {
+  return call<{ authorization_url: string; access_code: string; reference: string }>("/transaction/initialize", {
     method: "POST",
     body: JSON.stringify({
       email: input.email,

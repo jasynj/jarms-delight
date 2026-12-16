@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { INSTAGRAM_HANDLE, KITCHEN_ADDRESS, WHATSAPP_DISPLAY, whatsappLink } from "@/lib/contact";
+import { INSTAGRAM_HANDLE, KITCHEN_ADDRESS, PICKUP_TEXT, WHATSAPP_DISPLAY, whatsappLink } from "@/lib/contact";
 
 // Plum footer. The page layout (flex column + flex-1 main) keeps it at the
 // bottom of the window even when the page content is short.
@@ -12,8 +12,8 @@ export function SiteFooter() {
           <p>Made fresh in Lagos.</p>
         </FooterColumn>
         <FooterColumn title="Delivery">
-          <p>Across Lagos, Mon to Sat, 10am to 5pm</p>
-          <p>Want to pick up instead? We arrange pickups on WhatsApp.</p>
+          <p>Across Lagos, Mon to Sat, 8am to 5pm</p>
+          <p>Or pick up: {PICKUP_TEXT}.</p>
           <p>Kitchen: {KITCHEN_ADDRESS}</p>
         </FooterColumn>
         <FooterColumn title="Contact">
@@ -25,6 +25,7 @@ export function SiteFooter() {
           </a>
         </FooterColumn>
         <FooterColumn title="Pages">
+          <Link href="/" className="hover:text-white hover:underline">Home</Link>
           <Link href="/menu" className="hover:text-white hover:underline">Menu</Link>
           <Link href="/about" className="hover:text-white hover:underline">About</Link>
           <Link href="/contact" className="hover:text-white hover:underline">Contact and FAQ</Link>

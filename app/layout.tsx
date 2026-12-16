@@ -12,7 +12,7 @@ const geistSans = Geist({
 export const metadata: Metadata = {
   title: "Jarms Delight | Greek yogurt, parfaits, granola and bread",
   description:
-    "Order fresh Greek yogurt, parfaits, granola and bread from Jarms Delight. Delivery across Lagos or pickup in Gbagada.",
+    "Order fresh Greek yogurt, parfaits, granola and bread from Jarms Delight. Delivery across Lagos, or pickup in Gbagada and Ikeja.",
 };
 
 export const viewport: Viewport = {

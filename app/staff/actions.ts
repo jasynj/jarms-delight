@@ -47,7 +47,7 @@ export async function logOut() {
 
 // ---------- Order buttons ----------
 
-const ACTIONS = ["accept", "start", "send", "deliver", "reject", "mark_refunded", "undo"] as const;
+const ACTIONS = ["accept", "start", "send", "deliver", "ready", "collect", "reject", "mark_refunded", "undo"] as const;
 type Action = (typeof ACTIONS)[number];
 
 export type ActionResult = { ok: boolean; message: string };

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { INSTAGRAM_HANDLE, KITCHEN_ADDRESS, OPEN_HOURS_TEXT, WHATSAPP_DISPLAY, whatsappLink } from "@/lib/contact";
+import { INSTAGRAM_HANDLE, KITCHEN_ADDRESS, OPEN_HOURS_TEXT, PICKUP_TEXT, WHATSAPP_DISPLAY, whatsappLink } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Contact and FAQ | Jarms Delight",
@@ -8,9 +8,9 @@ export const metadata: Metadata = {
 };
 
 /*
- * FAQ answers follow the decisions made for v1 (delivery only, pickup and
- * bulk orders arranged on WhatsApp, pay online with Paystack, full refund if
- * we can't make an order).
+ * FAQ answers follow the decisions made so far (delivery or pickup at two
+ * places, both paid online with Paystack; changes, problems and bulk orders
+ * on WhatsApp; full refund if we can't make an order).
  * TODO (Jason's mum): check the wording and add any questions customers often ask.
  */
 const FAQ: { q: string; a: React.ReactNode }[] = [
@@ -24,7 +24,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "Can I pick up my order?",
-    a: "Yes. Pickups are arranged on WhatsApp: message us with what you'd like and we'll agree a time.",
+    a: `Yes. Choose Pickup at checkout and pay online. Pickup is free, at ${PICKUP_TEXT}. If you can't make your pickup time, or need to change anything, message us on WhatsApp.`,
   },
   {
     q: "How do I pay?",
@@ -32,7 +32,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "How do I know my order was received?",
-    a: "After paying you're taken to your order page, which shows each step: accepted, being made, out for delivery. Keep that page, or message us your order number.",
+    a: "After paying you're taken to your order page, which shows each step: accepted, being made, then out for delivery or ready for pickup. Keep that page, or message us your order number.",
   },
   {
     q: "What if you can't make my order?",
@@ -80,7 +80,11 @@ export default function ContactPage() {
           </div>
           <div>
             <dt className="inline font-semibold">Kitchen: </dt>
-            <dd className="inline">{KITCHEN_ADDRESS} (delivery only; pickups by arrangement on WhatsApp)</dd>
+            <dd className="inline">{KITCHEN_ADDRESS}</dd>
+          </div>
+          <div>
+            <dt className="inline font-semibold">Pickup: </dt>
+            <dd className="inline">{PICKUP_TEXT}. Order and pay online; changes on WhatsApp.</dd>
           </div>
         </dl>
 

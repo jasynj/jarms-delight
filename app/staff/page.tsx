@@ -15,6 +15,8 @@ type Row = {
   payment_status: string;
   customer_name: string;
   area_name: string | null;
+  fulfillment_type: "delivery" | "pickup";
+  pickup_location_name: string | null;
   scheduled_date: string | null;
   total_kobo: number;
   paid_at: string | null;
@@ -22,7 +24,7 @@ type Row = {
 };
 
 const COLUMNS =
-  "id, order_number, status, payment_status, customer_name, area_name, scheduled_date, total_kobo, paid_at, flag_reason";
+  "id, order_number, status, payment_status, customer_name, area_name, fulfillment_type, pickup_location_name, scheduled_date, total_kobo, paid_at, flag_reason";
 
 /*
  * The orders list. Everything that touches order data is inside <Suspense>,
@@ -149,10 +151,18 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/staff">["sea
                     <span className="font-semibold">{formatNaira(o.total_kobo)}</span>
                   </div>
                   <p className="mt-0.5">
-                    {o.customer_name} · {o.area_name ?? "No area"}
+                    {o.customer_name} ·{" "}
+                    {o.fulfillment_type === "pickup" ? (
+                      <strong>PICKUP at {o.pickup_location_name}</strong>
+                    ) : (
+                      (o.area_name ?? "No area")
+                    )}
                   </p>
                   <p className="mt-1 text-sm text-muted">
-                    {o.scheduled_date ? `For ${formatDate(o.scheduled_date)}` : "As soon as possible"} · paid{" "}
+                    {o.scheduled_date
+                      ? `${o.fulfillment_type === "pickup" ? "Pickup" : "For"} ${formatDate(o.scheduled_date)}`
+                      : "As soon as possible"}{" "}
+                    · paid{" "}
                     {ago(minutesSince(o.paid_at, now))}
                   </p>
                   {late && <p className="mt-1 text-sm font-bold text-[#b00045]">Waiting too long: please answer</p>}
@@ -162,6 +172,7 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/staff">["sea
                     </p>
                   )}
                   {o.status === "out_for_delivery" && <p className="mt-1 text-sm font-semibold">Out for delivery</p>}
+                  {o.status === "ready_for_pickup" && <p className="mt-1 text-sm font-semibold">Ready for pickup</p>}
                   {o.flag_reason && <p className="mt-1 text-sm font-semibold text-gold-ink">Note: {o.flag_reason}</p>}
                 </Link>
               </li>

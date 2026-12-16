@@ -1,20 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { startCheckout, type CheckoutDetails } from "@/app/checkout/actions";
+import { confirmCheckout, startCheckout, type CheckoutDetails } from "@/app/checkout/actions";
+import { PaystackTrust } from "@/components/paystack-trust";
 import { Toast } from "@/components/toast";
 import { lastAttempt, rememberAttempt } from "@/lib/checkout-attempt";
 import { formatNaira } from "@/lib/money";
+import { loadPaystack } from "@/lib/paystack-popup";
+import { pickupDates, pickupDaysText, pickupWindow, type PickupLocation } from "@/lib/pickup";
 import type { DeliveryArea } from "@/lib/store-data";
 import { formatDate, isOpenNow, reopenText, scheduleDates, SCHEDULE_DAYS, type DayHours } from "@/lib/store-hours";
 import { toInput, usePricedCart } from "@/lib/use-priced-cart";
 import { whatsappOrderLink, WHATSAPP_NUMBER } from "@/lib/whatsapp";
+import { whatsappLink } from "@/lib/contact";
 
 const NOT_LISTED = "not-listed";
 const DETAILS_KEY = "jarms-checkout-details";
-const EMPTY: CheckoutDetails = { name: "", phone: "", email: "", areaId: "", address: "", landmark: "", when: "asap", date: "" };
+const EMPTY: CheckoutDetails = {
+  name: "",
+  phone: "",
+  email: "",
+  fulfilment: "delivery",
+  pickupId: "",
+  pickupDate: "",
+  areaId: "",
+  address: "",
+  landmark: "",
+  when: "asap",
+  date: "",
+};
 
 /** Re-render every minute so "open/closed" flips without a page reload. */
 function useNow() {
@@ -28,16 +44,30 @@ function useNow() {
 }
 
 /**
- * Delivery only (decided 2026-12-12). Pickup, Zone 8 and unlisted areas go to
- * WhatsApp with the cart typed out.
+ * Delivery or pickup (pickup paid online since 2026-12-16, at the places in
+ * pickup_locations). Zone 8 and unlisted delivery areas go to WhatsApp with
+ * the cart typed out.
+ *
+ * Payment opens as a Paystack popup OVER this page (no redirect), so the
+ * customer never loses their order. If the popup can't load, we fall back to
+ * Paystack's own page, which comes back to /checkout/callback.
  *
  * Money safety: this component never decides a price. It shows the server's
  * prices and sends only ids, counts, notes and the form to startCheckout,
  * which prices everything again from the database.
  */
-export function CheckoutForm({ hours, areas }: { hours: DayHours[]; areas: DeliveryArea[] }) {
+export function CheckoutForm({
+  hours,
+  areas,
+  places,
+}: {
+  hours: DayHours[];
+  areas: DeliveryArea[];
+  places: PickupLocation[];
+}) {
   const { cart, mounted, priced, error, fresh, refresh } = usePricedCart();
   const params = useSearchParams();
+  const router = useRouter();
   const now = useNow();
 
   // Keep what they typed if they come back from Paystack (same tab only).
@@ -53,7 +83,8 @@ export function CheckoutForm({ hours, areas }: { hours: DayHours[]; areas: Deliv
   });
   const [formError, setFormError] = useState<{ message: string; field?: keyof CheckoutDetails } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [paying, setPaying] = useState(false);
+  const [paying, setPaying] = useState<false | "starting" | "popup" | "confirming">(false);
+  const [notice, setNotice] = useState<string | null>(null); // payment result from the popup
   const payingRef = useRef(false); // a ref updates instantly, so a double click can't slip through
   const hideToast = useCallback(() => setToast(null), []);
 
@@ -63,15 +94,26 @@ export function CheckoutForm({ hours, areas }: { hours: DayHours[]; areas: Deliv
     } catch {}
   }, [details]);
 
+  // Start loading Paystack's popup script in the background, so Pay is quick.
+  useEffect(() => {
+    const t = setTimeout(() => loadPaystack().catch(() => {}), 1500);
+    return () => clearTimeout(t);
+  }, []);
+
   const open = mounted && isOpenNow(hours, now);
   const dates = useMemo(() => scheduleDates(hours, now), [hours, now]);
   // Closed? "As soon as possible" isn't offered; default to the first open day.
   const when = open ? details.when : "scheduled";
   const date = dates.includes(details.date) ? details.date : (dates[0] ?? "");
 
+  const isPickup = details.fulfilment === "pickup" && places.length > 0;
+  const place = places.find((p) => p.id === details.pickupId);
+  const placeDates = place ? pickupDates(place, now) : [];
+  const pickupDate = placeDates.includes(details.pickupDate) ? details.pickupDate : (placeDates[0] ?? "");
+
   const area = areas.find((a) => a.id === details.areaId);
-  const whatsappOnly = details.areaId === NOT_LISTED || (area !== undefined && area.feeKobo === null);
-  const feeKobo = area?.feeKobo ?? null;
+  const whatsappOnly = !isPickup && (details.areaId === NOT_LISTED || (area !== undefined && area.feeKobo === null));
+  const feeKobo = isPickup ? (place ? 0 : null) : (area?.feeKobo ?? null);
   const totalKobo = priced && feeKobo !== null ? priced.subtotalKobo + feeKobo : null;
 
   const zones = useMemo(() => {
@@ -87,7 +129,7 @@ export function CheckoutForm({ hours, areas }: { hours: DayHours[]; areas: Deliv
 
   if (!mounted || (cart.length > 0 && !priced && !error)) return <p className="py-10 text-muted">Loading your cart...</p>;
 
-  const paymentNotice = <PaymentNotice state={params.get("payment")} />;
+  const paymentNotice = <PaymentNotice state={notice ?? params.get("payment")} />;
 
   if (cart.length === 0) {
     return (
@@ -115,23 +157,35 @@ export function CheckoutForm({ hours, areas }: { hours: DayHours[]; areas: Deliv
       return;
     }
     if (!fresh || totalKobo === null) {
-      setToast(totalKobo === null ? "Please choose your delivery area first." : "Updating prices, one moment...");
+      setToast(
+        totalKobo === null
+          ? isPickup
+            ? "Please choose where you'll pick up first."
+            : "Please choose your delivery area first."
+          : "Updating prices, one moment...",
+      );
       return;
     }
     payingRef.current = true;
-    setPaying(true);
+    setPaying("starting");
     setFormError(null);
+    setNotice(null);
     try {
       const res = await startCheckout({
         cart: toInput(cart),
-        details: { ...details, when, date: when === "scheduled" ? date : "" },
+        details: {
+          ...details,
+          when,
+          date: when === "scheduled" ? date : "",
+          pickupDate: isPickup ? pickupDate : "",
+        },
         expectedTotalKobo: totalKobo,
         attemptId: crypto.randomUUID(),
         replacesToken: lastAttempt(),
       });
       if (res.ok) {
         rememberAttempt(res.trackingToken);
-        window.location.assign(res.paymentUrl); // off to Paystack; keep the button disabled
+        openPopup(res);
         return;
       }
       if (res.kind === "busy") return;
@@ -146,13 +200,69 @@ export function CheckoutForm({ hours, areas }: { hours: DayHours[]; areas: Deliv
     setPaying(false);
   }
 
-  const pickupLink = whatsappOrderLink("I'd like to order for PICKUP:", priced.lines);
+  /** Show Paystack over this page. Falls back to Paystack's own page if the popup can't load. */
+  async function openPopup(res: { paymentUrl: string; accessCode: string; reference: string }) {
+    const toPaystackPage = () => window.location.assign(res.paymentUrl); // comes back to /checkout/callback
+    let Paystack;
+    try {
+      Paystack = await loadPaystack();
+    } catch {
+      toPaystackPage();
+      return;
+    }
+    setPaying("popup");
+    let settled = false; // Paystack calls one of these once; guard anyway
+    new Paystack().resumeTransaction(res.accessCode, {
+      onSuccess: () => {
+        if (settled) return;
+        settled = true;
+        confirmPaid(res.reference);
+      },
+      onCancel: () => {
+        if (settled) return;
+        settled = true;
+        setNotice("cancelled");
+        payingRef.current = false;
+        setPaying(false);
+        document.getElementById("checkout-top")?.scrollIntoView({ behavior: "smooth" });
+      },
+      onError: () => {
+        if (settled) return;
+        settled = true;
+        toPaystackPage();
+      },
+    });
+  }
+
+  /** The popup said "success". Only OUR server (asking Paystack) decides it's paid. */
+  async function confirmPaid(reference: string) {
+    setPaying("confirming");
+    try {
+      const r = await confirmCheckout(reference);
+      if (r.state === "paid") return router.push(`/track/${r.trackingToken}?paid=1`);
+      if (r.state === "checking") return router.push(`/track/${r.trackingToken}?checking=1`);
+      setNotice(r.state === "problem" ? "problem" : "failed");
+    } catch {
+      setNotice("unconfirmed");
+    }
+    payingRef.current = false;
+    setPaying(false);
+    document.getElementById("checkout-top")?.scrollIntoView({ behavior: "smooth" });
+  }
+
   const areaName = details.areaId === NOT_LISTED ? "an area that isn't listed" : area?.name;
   const whatsappDeliveryLink = whatsappOrderLink(`I'd like this delivered to ${areaName}:`, priced.lines, [
     details.address && `Address: ${details.address}`,
   ].filter(Boolean) as string[]);
 
-  const payLabel = paying ? "Taking you to Paystack..." : totalKobo !== null ? `Pay ${formatNaira(totalKobo)}` : "Pay";
+  const payLabel =
+    paying === "confirming"
+      ? "Confirming your payment..."
+      : paying
+        ? "Opening Paystack..."
+        : totalKobo !== null
+          ? `Pay ${formatNaira(totalKobo)}`
+          : "Pay";
   const payButton = (className: string) =>
     whatsappOnly ? (
       <a href={whatsappDeliveryLink} className={`items-center justify-center rounded-full bg-[#1f8f4e] font-bold text-white hover:bg-[#187540] ${className}`}>
@@ -161,7 +271,7 @@ export function CheckoutForm({ hours, areas }: { hours: DayHours[]; areas: Deliv
     ) : (
       <button
         type="submit"
-        disabled={paying}
+        disabled={!!paying}
         aria-disabled={blocked || totalKobo === null}
         className={`items-center justify-center rounded-full font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait ${
           blocked || totalKobo === null ? "cursor-not-allowed bg-[#bdb3b7]" : "bg-brand hover:bg-brand-dark"
@@ -180,40 +290,135 @@ export function CheckoutForm({ hours, areas }: { hours: DayHours[]; areas: Deliv
       noValidate
       className="grid items-start gap-8 min-[769px]:grid-cols-[1fr_360px]"
     >
-      <div>
+      <div id="checkout-top" className="scroll-mt-24">
         {paymentNotice}
 
         {!open && (
           <div className="mb-5 rounded-[14px] bg-plum p-4 text-white">
             <p className="font-bold">We&apos;re closed right now.</p>
             <p className="mt-1 text-sm text-pink-100">
-              {reopenText(hours, now)} You can still order now and choose a delivery day below.
+              {reopenText(hours, now)} You can still order now and choose a delivery or pickup day below.
             </p>
           </div>
         )}
-
-        <a
-          href={pickupLink}
-          className="mb-6 flex items-center justify-between gap-3 rounded-[14px] border border-line p-4 hover:border-[#1f8f4e]"
-        >
-          <span>
-            <span className="block font-semibold">Want to pick up instead?</span>
-            <span className="block text-sm text-muted">We arrange pickups on WhatsApp.</span>
-          </span>
-          <span className="whitespace-nowrap rounded-full bg-[#1f8f4e] px-4 py-2 text-sm font-bold text-white">Chat on WhatsApp</span>
-        </a>
 
         <h2 className="mb-3 text-lg font-bold">Your details</h2>
         <Field id="name" label="Full name" error={formError}>
           <input id="co-name" autoComplete="name" value={details.name} onChange={(e) => set("name", e.target.value)} className={inputCls} />
         </Field>
-        <Field id="phone" label="Phone number" hint="So the rider can call you" error={formError}>
+        <Field id="phone" label="Phone number" hint={isPickup ? "So we can reach you" : "So the rider can call you"} error={formError}>
           <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0803 123 4567" value={details.phone} onChange={(e) => set("phone", e.target.value)} className={inputCls} />
         </Field>
         <Field id="email" label="Email" hint="Paystack sends your receipt here" error={formError}>
           <input id="co-email" type="email" inputMode="email" autoComplete="email" value={details.email} onChange={(e) => set("email", e.target.value)} className={inputCls} />
         </Field>
 
+        {places.length > 0 && (
+          <fieldset className="mt-8">
+            <legend className="mb-3 text-lg font-bold">Delivery or pickup?</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {(["delivery", "pickup"] as const).map((f) => (
+                <label
+                  key={f}
+                  className={`flex cursor-pointer flex-col rounded-[14px] border-2 p-3 ${
+                    details.fulfilment === f ? "border-brand bg-[#fff1f8]" : "border-line"
+                  }`}
+                >
+                  <span className="flex items-center gap-2 font-semibold">
+                    <input
+                      type="radio"
+                      name="fulfilment"
+                      checked={details.fulfilment === f}
+                      onChange={() => set("fulfilment", f)}
+                      className="size-5 accent-brand"
+                    />
+                    {f === "delivery" ? "Delivery" : "Pickup"}
+                  </span>
+                  <span className="mt-0.5 pl-7 text-sm text-muted">
+                    {f === "delivery" ? "To your door" : "Free, 2 places"}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        {isPickup ? (
+          <>
+            <fieldset className="mb-5 mt-6">
+              <legend className="mb-2 font-semibold">Where will you pick up?</legend>
+              <div className="space-y-2">
+                {places.map((p) => (
+                  <label
+                    key={p.id}
+                    className={`flex cursor-pointer gap-3 rounded-[14px] border-2 p-3 ${
+                      details.pickupId === p.id ? "border-brand bg-[#fff1f8]" : "border-line"
+                    }`}
+                  >
+                    <input
+                      id={p === places[0] ? "co-pickupId" : undefined}
+                      type="radio"
+                      name="pickupId"
+                      checked={details.pickupId === p.id}
+                      onChange={() => set("pickupId", p.id)}
+                      className="mt-0.5 size-5 flex-none accent-brand"
+                    />
+                    <span>
+                      <span className="block font-semibold">{p.name}</span>
+                      <span className="block text-sm">{p.address}</span>
+                      <span className="block text-sm text-muted">
+                        {pickupDaysText(p.openDays)}, {pickupWindow(p)}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {formError?.field === "pickupId" && (
+                <p role="alert" className="mt-1 text-sm font-semibold text-brand-dark">{formError.message}</p>
+              )}
+            </fieldset>
+
+            {place && (
+              <div className="mb-5">
+                <label htmlFor="co-pickupDate" className="mb-1.5 block font-semibold">
+                  Pickup day
+                </label>
+                {placeDates.length > 0 ? (
+                  <>
+                    <select
+                      id="co-pickupDate"
+                      value={pickupDate}
+                      onChange={(e) => set("pickupDate", e.target.value)}
+                      className={inputCls}
+                    >
+                      {placeDates.map((d) => (
+                        <option key={d} value={d}>
+                          {formatDate(d)}, {pickupWindow(place)}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-1 text-sm text-muted">
+                      Come any time from {pickupWindow(place)} (Lagos time) on that day.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm">No pickup days are open here in the next {SCHEDULE_DAYS} days.</p>
+                )}
+                {formError?.field === "pickupDate" && (
+                  <p role="alert" className="mt-1 text-sm font-semibold text-brand-dark">{formError.message}</p>
+                )}
+                <p className="mt-3 rounded-[14px] bg-offwhite p-3 text-sm">
+                  Can&apos;t make it at that time, or need to change something?{" "}
+                  <a href={whatsappLink("Hello Jarms Delight, I need to change my pickup.")} className="font-semibold text-[#1f7a4d] underline">
+                    Message us on WhatsApp
+                  </a>
+                  .
+                </p>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
         <h2 className="mb-3 mt-8 text-lg font-bold">Delivery</h2>
         <Field id="areaId" label="Area" error={formError}>
           <select id="co-areaId" value={details.areaId} onChange={(e) => set("areaId", e.target.value)} className={inputCls}>
@@ -271,6 +476,8 @@ export function CheckoutForm({ hours, areas }: { hours: DayHours[]; areas: Deliv
             </fieldset>
           </>
         )}
+          </>
+        )}
       </div>
 
       {/* Order summary: sticky on desktop, under the form on phones. */}
@@ -297,8 +504,18 @@ export function CheckoutForm({ hours, areas }: { hours: DayHours[]; areas: Deliv
             <dd>{formatNaira(priced.subtotalKobo)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-muted">Delivery</dt>
-            <dd>{feeKobo !== null ? formatNaira(feeKobo) : whatsappOnly ? "On WhatsApp" : "Choose your area"}</dd>
+            <dt className="text-muted">{isPickup ? "Pickup" : "Delivery"}</dt>
+            <dd>
+              {isPickup
+                ? place
+                  ? "Free"
+                  : "Choose a place"
+                : feeKobo !== null
+                  ? formatNaira(feeKobo)
+                  : whatsappOnly
+                    ? "On WhatsApp"
+                    : "Choose your area"}
+            </dd>
           </div>
           {totalKobo !== null && !whatsappOnly && (
             <div className="flex justify-between pt-1 text-base font-bold">
@@ -320,8 +537,9 @@ export function CheckoutForm({ hours, areas }: { hours: DayHours[]; areas: Deliv
         {formError && !formError.field && (
           <p role="alert" className="mt-3 text-sm font-semibold text-brand-dark">{formError.message}</p>
         )}
+        {!whatsappOnly && <PaystackTrust className="mt-4" />}
         {payButton("mt-4 hidden h-[54px] w-full text-[17px] min-[769px]:flex")}
-        <p className="mt-2 text-center text-xs text-muted">Secure payment by Paystack. You&apos;ll get an email receipt.</p>
+        <p className="mt-2 text-center text-xs text-muted">You&apos;ll get an email receipt from Paystack.</p>
       </aside>
 
       {/* Phones: Pay bar fixed to the bottom, within thumb reach. */}
@@ -378,9 +596,19 @@ function Choice({ checked, onChange, label }: { checked: boolean; onChange: () =
 /** Shown when Paystack sends the customer back without a payment. */
 function PaymentNotice({ state }: { state: string | null }) {
   if (!state) return null;
+  if (state === "unconfirmed") {
+    return (
+      <div role="alert" className="mb-5 rounded-[14px] bg-gold p-4 text-gold-ink">
+        <p className="font-bold">We couldn&apos;t confirm your payment yet</p>
+        <p className="mt-1 text-sm">
+          Please don&apos;t pay again. Check your connection, then chat with us on WhatsApp and we&apos;ll confirm it for you.
+        </p>
+      </div>
+    );
+  }
   const text =
     state === "cancelled"
-      ? "You closed the payment page, so nothing was charged."
+      ? "You closed the payment window, so nothing was charged."
       : state === "problem"
         ? "Something didn't match with this payment, so we didn't confirm it. Please chat with us on WhatsApp before paying again."
         : "Your payment didn't go through, so nothing was charged.";

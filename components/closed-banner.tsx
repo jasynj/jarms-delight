@@ -23,7 +23,7 @@ export function ClosedBanner({ hours }: { hours: DayHours[] }) {
     <div className="mx-auto mt-4 max-w-[640px] rounded-[14px] bg-plum px-4 py-3 text-center text-white">
       <p className="font-bold">We&apos;re closed right now.</p>
       <p className="mt-0.5 text-sm text-pink-100">
-        {reopenText(hours, now)} You can still order and schedule delivery for an open day.
+        {reopenText(hours, now)} You can still order now for delivery or pickup on an open day.
       </p>
     </div>
   );

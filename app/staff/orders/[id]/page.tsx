@@ -6,6 +6,7 @@ import { StaffHeader } from "@/components/staff/staff-header";
 import { formatNaira } from "@/lib/money";
 import { requireStaff } from "@/lib/staff-auth";
 import { ago, isOverdue, minutesSince, requestTime, STATUS_LABEL } from "@/lib/staff-orders";
+import { pickupWindow } from "@/lib/pickup";
 import { formatDate } from "@/lib/store-hours";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createStaffClient } from "@/lib/supabase/server";
@@ -21,6 +22,10 @@ type Order = {
   customer_phone: string;
   customer_email: string;
   area_name: string | null;
+  fulfillment_type: "delivery" | "pickup";
+  pickup_location_name: string | null;
+  pickup_address: string | null;
+  place: { opens_at: string; closes_at: string } | null;
   delivery_address: string | null;
   delivery_landmark: string | null;
   scheduled_date: string | null;
@@ -72,7 +77,7 @@ async function OrderDetail({ params }: { params: PageProps<"/staff/orders/[id]">
   const { data: o } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, payment_status, customer_name, customer_phone, customer_email, area_name, delivery_address, delivery_landmark, scheduled_date, subtotal_kobo, delivery_fee_kobo, total_kobo, paystack_reference, paid_at, refunded_at, rejection_reason, rider_name, rider_phone, flag_reason, area:delivery_areas(zone:delivery_zones(name)), items:order_items(id, product_name, variant_label, quantity, line_total_kobo, note, toppings:order_item_toppings(topping_name, quantity)), history:order_status_history(id, from_status, to_status, note, changed_by, created_at)"
+      "id, order_number, status, payment_status, customer_name, customer_phone, customer_email, area_name, fulfillment_type, pickup_location_name, pickup_address, place:pickup_locations(opens_at, closes_at), delivery_address, delivery_landmark, scheduled_date, subtotal_kobo, delivery_fee_kobo, total_kobo, paystack_reference, paid_at, refunded_at, rejection_reason, rider_name, rider_phone, flag_reason, area:delivery_areas(zone:delivery_zones(name)), items:order_items(id, product_name, variant_label, quantity, line_total_kobo, note, toppings:order_item_toppings(topping_name, quantity)), history:order_status_history(id, from_status, to_status, note, changed_by, created_at)"
     )
     .eq("id", id)
     .order("created_at", { referencedTable: "order_items" })
@@ -124,8 +129,21 @@ async function OrderDetail({ params }: { params: PageProps<"/staff/orders/[id]">
         paymentStatus={o.payment_status}
         isOwner={staff.role === "owner"}
         reference={o.paystack_reference}
+        pickup={o.fulfillment_type === "pickup"}
       />
 
+      {o.fulfillment_type === "pickup" ? (
+        <section className="rounded-[14px] bg-white p-4 shadow-sm">
+          <h2 className="font-bold">PICKUP (customer collects, no rider)</h2>
+          <p className="mt-2 font-semibold">
+            {o.scheduled_date ? `On ${formatDate(o.scheduled_date)}` : "Day not set"}
+            {o.place &&
+              `, ${pickupWindow({ opensAt: o.place.opens_at.slice(0, 5), closesAt: o.place.closes_at.slice(0, 5) })}`}
+          </p>
+          <p className="mt-1">{o.pickup_location_name}</p>
+          {o.pickup_address && <p className="mt-1 text-sm text-muted">{o.pickup_address}</p>}
+        </section>
+      ) : (
       <section className="rounded-[14px] bg-white p-4 shadow-sm">
         <h2 className="font-bold">Delivery</h2>
         <p className="mt-2 font-semibold">
@@ -143,6 +161,7 @@ async function OrderDetail({ params }: { params: PageProps<"/staff/orders/[id]">
           </p>
         )}
       </section>
+      )}
 
       <section className="rounded-[14px] bg-white p-4 shadow-sm">
         <h2 className="font-bold">Customer</h2>
@@ -189,8 +208,8 @@ async function OrderDetail({ params }: { params: PageProps<"/staff/orders/[id]">
             <dd>{formatNaira(o.subtotal_kobo)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt>Delivery</dt>
-            <dd>{formatNaira(o.delivery_fee_kobo)}</dd>
+            <dt>{o.fulfillment_type === "pickup" ? "Pickup" : "Delivery"}</dt>
+            <dd>{o.fulfillment_type === "pickup" ? "Free" : formatNaira(o.delivery_fee_kobo)}</dd>
           </div>
           <div className="flex justify-between font-bold">
             <dt>Total paid</dt>

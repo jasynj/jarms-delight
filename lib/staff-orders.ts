@@ -11,6 +11,8 @@ export const STATUS_LABEL: Record<string, string> = {
   preparing: "Being made",
   out_for_delivery: "Out for delivery",
   delivered: "Delivered",
+  ready_for_pickup: "Ready for pickup",
+  collected: "Collected",
   rejected: "Rejected",
   expired: "Not paid (expired)",
   cancelled: "Not paid (cancelled)",
@@ -18,8 +20,8 @@ export const STATUS_LABEL: Record<string, string> = {
 
 export const TABS = {
   new: { label: "New", statuses: ["paid"] },
-  active: { label: "In progress", statuses: ["accepted", "preparing", "out_for_delivery"] },
-  done: { label: "Done", statuses: ["delivered", "rejected"] },
+  active: { label: "In progress", statuses: ["accepted", "preparing", "out_for_delivery", "ready_for_pickup"] },
+  done: { label: "Done", statuses: ["delivered", "collected", "rejected"] },
 } as const;
 export type Tab = keyof typeof TABS;
 

@@ -8,7 +8,7 @@ import { getStoreHours } from "@/lib/store-data";
 export const metadata: Metadata = {
   title: "Menu | Jarms Delight",
   description:
-    "Greek yogurt, parfaits, granola and bread from Jarms Delight. Delivery across Lagos or pickup in Gbagada.",
+    "Greek yogurt, parfaits, granola and bread from Jarms Delight. Delivery across Lagos, or pickup in Gbagada and Ikeja.",
 };
 
 export default function MenuPage() {

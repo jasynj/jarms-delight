@@ -5,7 +5,7 @@ export const WHATSAPP_NUMBER = "2349086219969";
 
 /**
  * A wa.me link with the cart typed out, for orders we take on WhatsApp
- * (pickup, Zone 8 and unlisted areas). Prices are the server's, for reference;
+ * (Zone 8 and unlisted delivery areas). Prices are the server's, for reference;
  * the team confirms the final amount in the chat.
  */
 export function whatsappOrderLink(reason: string, lines: PricedLine[], extra: string[] = []) {

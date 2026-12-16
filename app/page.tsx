@@ -119,12 +119,12 @@ export default function HomePage() {
             <Service icon={<CalendarIcon />} title="Order ahead">
               Order any time, even when we&apos;re closed. We deliver {OPEN_HOURS_TEXT.toLowerCase()}.
             </Service>
-            <Service icon={<ChatIcon />} title="Pickup on WhatsApp">
-              Want to collect it yourself?{" "}
-              <a href={whatsappLink("Hello Jarms Delight, I'd like to arrange a pickup.")} className="font-semibold text-brand-dark underline">
+            <Service icon={<ChatIcon />} title="Free pickup">
+              Choose Pickup at checkout: Gbagada (Mon to Sat) or Dominion City, Ikeja (Sundays). Need to change your time?{" "}
+              <a href={whatsappLink("Hello Jarms Delight, I need to change my pickup.")} className="font-semibold text-brand-dark underline">
                 Message us
-              </a>{" "}
-              and we&apos;ll arrange a time.
+              </a>
+              .
             </Service>
             <Service icon={<PartyIcon />} title="Events and catering">
               Bulk parfaits, yogurt and granola for parties, offices and church events.
