@@ -12,6 +12,7 @@ import { WHATSAPP_DISPLAY, whatsappLink } from "@/lib/contact";
  *   IS NULL. Only the caller that wins that update sends, so a repeated
  *   webhook never sends a second email.
  * - Never throws. Email trouble must never break checkout or payment.
+ * - Optional ORDER_EMAIL_REPLY_TO: where customer replies go.
  * - No RESEND_API_KEY / ORDER_EMAIL_FROM: skipped, with one warning per
  *   server instance. Orders still work exactly as before.
  * - Uses Resend's HTTP API directly (no extra package). Resend also gets an
@@ -158,6 +159,13 @@ export function buildOrderEmail(o: EmailOrder, base: string): Email {
   return { to: o.customer_email, subject: `Order #${o.order_number} confirmed, Jarms Delight`, html, text };
 }
 
+const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+/** ORDER_EMAIL_REPLY_TO, if set and looks like a plain email address. */
+export function replyTo(): string | null {
+  const v = process.env.ORDER_EMAIL_REPLY_TO?.trim();
+  return v && EMAIL.test(v) ? v : null;
+}
+
 const resendTransport: Transport = async (m) => {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -166,7 +174,15 @@ const resendTransport: Transport = async (m) => {
       "Content-Type": "application/json",
       "Idempotency-Key": m.idempotencyKey,
     },
-    body: JSON.stringify({ from: m.from, to: [m.to], subject: m.subject, html: m.html, text: m.text }),
+    body: JSON.stringify({
+      from: m.from,
+      to: [m.to],
+      // Customer hits Reply -> it goes to the business inbox (optional, set in env, never hard-coded).
+      ...(replyTo() ? { reply_to: replyTo() } : {}),
+      subject: m.subject,
+      html: m.html,
+      text: m.text,
+    }),
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`Resend HTTP ${res.status}`);

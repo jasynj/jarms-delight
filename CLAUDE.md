@@ -50,6 +50,7 @@ This repo is **public**: never commit secrets, key values, personal emails or ph
 - `PAYSTACK_SECRET_KEY`: verify API and webhook signature.
 - `GOOGLE_PLACES_API_KEY`: address search (missing = search box hidden; checkout still works).
 - `RESEND_API_KEY`, `ORDER_EMAIL_FROM`: order emails (missing = no emails).
+- `ORDER_EMAIL_REPLY_TO`: optional, the business inbox customers' replies go to.
 - `SITE_URL`: canonical site address for links in emails/callbacks (else `VERCEL_BRANCH_URL` / `VERCEL_URL`).
 - Vercel sets `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_BRANCH_URL`.
 - Test login passwords live only in `.env.local`. Don't read them or copy them anywhere.
