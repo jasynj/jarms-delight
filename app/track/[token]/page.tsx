@@ -118,7 +118,12 @@ async function OrderDetails({
         <div role="status" className="mt-6 rounded-[14px] bg-[#e8f6ee] p-4 text-[#1d5e3a]">
           <p className="font-bold">Payment received. Thank you!</p>
           <p className="mt-1 text-sm">
-            Paystack has emailed your receipt. Keep this page: bookmark it to check on your order.
+            Paystack has emailed your receipt. Save your order number <strong>#{order.order_number}</strong>. You can
+            track it any time at{" "}
+            <Link href="/track" className="font-semibold underline">
+              Track my order
+            </Link>{" "}
+            with your phone number.
           </p>
         </div>
       )}

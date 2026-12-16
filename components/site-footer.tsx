@@ -27,6 +27,7 @@ export function SiteFooter() {
         <FooterColumn title="Pages">
           <Link href="/" className="hover:text-white hover:underline">Home</Link>
           <Link href="/menu" className="hover:text-white hover:underline">Menu</Link>
+          <Link href="/track" className="hover:text-white hover:underline">Track my order</Link>
           <Link href="/about" className="hover:text-white hover:underline">About</Link>
           <Link href="/contact" className="hover:text-white hover:underline">Contact and FAQ</Link>
         </FooterColumn>

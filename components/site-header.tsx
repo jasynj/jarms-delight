@@ -9,6 +9,7 @@ import { useCartCount } from "@/lib/use-cart";
 const NAV = [
   { href: "/", label: "Home" },
   { href: "/menu", label: "Menu" },
+  { href: "/track", label: "Track my order" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact and FAQ" },
 ];
@@ -58,7 +59,7 @@ export function SiteHeader() {
 
           <nav
             aria-label="Main"
-            className="ml-auto hidden items-center gap-10 whitespace-nowrap font-medium min-[769px]:flex"
+            className="ml-auto hidden items-center gap-4 whitespace-nowrap text-[15px] font-medium min-[769px]:flex min-[1000px]:gap-8 min-[1000px]:text-base"
           >
             {NAV.map((item) => (
               <Link key={item.label} href={item.href} className="hover:text-brand-dark">
