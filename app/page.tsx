@@ -3,12 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BannerCarousel } from "@/components/home/banner-carousel";
+import { ReviewCarousel } from "@/components/home/review-carousel";
 import { ProductCard } from "@/components/product-card";
 import { OPEN_HOURS_TEXT, whatsappLink } from "@/lib/contact";
 import { getMenu } from "@/lib/menu";
 import { CATEGORY_TABS } from "@/lib/menu-config";
-import { REVIEWS_ARE_SAMPLE, showReviews } from "@/lib/reviews";
-import { ReviewCards } from "@/components/review-cards";
 
 export const metadata: Metadata = {
   title: "Jarms Delight | Greek yogurt, parfaits, granola and bread in Lagos",
@@ -165,7 +164,7 @@ export default function HomePage() {
           <Art names={["parfait", "granola", "parfait"]} plate className="order-first h-[200px] min-[769px]:order-none min-[769px]:h-[260px]" />
         </section>
 
-        {showReviews() && <Reviews />}
+        <ReviewCarousel />
 
         <section className="mt-12 flex flex-col items-start gap-5 rounded-[18px] bg-offwhite px-[18px] py-[22px] min-[481px]:flex-row min-[481px]:items-center min-[481px]:rounded-3xl min-[481px]:px-8 min-[481px]:py-7">
           <Image src="/brand/logo-mark.webp" alt="" width={96} height={88} className="h-[72px] w-auto flex-none" />
@@ -194,26 +193,6 @@ async function BestSellers() {
         <ProductCard key={l.variantId} listing={l} showBestSellerTag={false} />
       ))}
     </div>
-  );
-}
-
-function Reviews() {
-  return (
-    <Section title="What customers say" subtitle="Reviews from people who order from us">
-      {REVIEWS_ARE_SAMPLE && (
-        <p className="mt-3 flex justify-center">
-          <span className="rounded-full border border-dashed border-brand bg-flamingo/40 px-3 py-1 text-[13px] font-semibold text-plum">
-            Sample reviews
-          </span>
-        </p>
-      )}
-      <ReviewCards />
-      {REVIEWS_ARE_SAMPLE && (
-        <p className="mt-3 text-center text-[13px] text-muted">
-          Made-up examples for the test site. They never show on the live site until real ones are added.
-        </p>
-      )}
-    </Section>
   );
 }
 

@@ -20,7 +20,7 @@ const EXPLORE = [
   { href: "/", label: "Home" },
   { href: "/menu", label: "Menu" },
   { href: "/about", label: "About us" },
-  { href: "/testimonials", label: "Testimonials" },
+  { href: "/#testimonials", label: "Testimonials" },
   { href: "/track", label: "Track my order" },
   { href: "/contact", label: "Contact and FAQ" },
 ];
