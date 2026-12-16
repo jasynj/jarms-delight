@@ -1,3 +1,7 @@
+# Project instructions
+
+Read and follow [CLAUDE.md](./CLAUDE.md) before making any changes in this repository.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
