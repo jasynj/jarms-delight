@@ -5,9 +5,10 @@
  * real ones (with the customer's permission, e.g. from WhatsApp or Instagram)
  * before launch. Showing invented reviews to real customers is misleading.
  *
- * Safety switch: while REVIEWS_ARE_SAMPLE is true, the section is HIDDEN in
- * production builds and shown with a "sample" note in development. To go
- * live: replace the list below with real reviews, then set it to false.
+ * Safety switch: while REVIEWS_ARE_SAMPLE is true, the section is HIDDEN on
+ * the live site (VERCEL_ENV "production") and shown with a "Sample reviews"
+ * label on Vercel preview links and in local dev. To go live: replace the
+ * list below with real reviews, then set it to false.
  */
 export const REVIEWS_ARE_SAMPLE = true;
 
@@ -39,7 +40,15 @@ export const REVIEWS: Review[] = [
   },
 ];
 
-/** Shown only when this is true (see the switch above). */
+/**
+ * Shown only when this is true (see the switch above). Server-side only:
+ * VERCEL_ENV is not a NEXT_PUBLIC_ variable, so the browser can't change it.
+ * Outside Vercel, any production build counts as live, so a self-hosted build
+ * never shows the samples by accident.
+ */
 export function showReviews() {
-  return !(REVIEWS_ARE_SAMPLE && process.env.NODE_ENV === "production");
+  if (!REVIEWS_ARE_SAMPLE) return true;
+  const vercelEnv = process.env.VERCEL_ENV;
+  if (vercelEnv) return vercelEnv !== "production";
+  return process.env.NODE_ENV !== "production";
 }

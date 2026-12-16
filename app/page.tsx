@@ -199,6 +199,13 @@ async function BestSellers() {
 function Reviews() {
   return (
     <Section title="What customers say" subtitle="Reviews from people who order from us">
+      {REVIEWS_ARE_SAMPLE && (
+        <p className="mt-3 flex justify-center">
+          <span className="rounded-full border border-dashed border-brand bg-flamingo/40 px-3 py-1 text-[13px] font-semibold text-plum">
+            Sample reviews
+          </span>
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-4 pt-4 min-[769px]:grid-cols-3">
         {REVIEWS.map((r) => (
           <figure key={r.name} className="flex flex-col gap-3 rounded-[20px] border border-line bg-white p-[22px]">
@@ -220,7 +227,7 @@ function Reviews() {
       </div>
       {REVIEWS_ARE_SAMPLE && (
         <p className="mt-3 text-center text-[13px] text-muted">
-          Sample reviews for development only. They are hidden on the live site until real ones are added.
+          Made-up examples for the test site. They never show on the live site until real ones are added.
         </p>
       )}
     </Section>
