@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { confirmPayment } from "@/lib/confirm-payment";
 import { initializeTransaction } from "@/lib/paystack";
 import { pickupDates } from "@/lib/pickup";
+import { PLACE_ID } from "@/lib/places";
 import { InvalidCartError, parseCartInput, priceCart } from "@/lib/pricing";
 import { fetchDeliveryAreas, fetchPickupLocations, fetchStoreHours } from "@/lib/store-data";
 import { isOpenNow, scheduleDates } from "@/lib/store-hours";
@@ -42,6 +43,7 @@ export type CheckoutDetails = {
   areaId: string;
   address: string;
   landmark: string;
+  placeId: string; // Google place picked in the address search, or "" (typed by hand)
   when: "asap" | "scheduled";
   date: string; // "2026-12-14" when scheduled, else ""
 };
@@ -84,6 +86,7 @@ export async function startCheckout(input: {
   const email = clip(d.email, 120).toLowerCase();
   const address = clip(d.address, 300);
   const landmark = clip(d.landmark, 150);
+  const placeId = typeof d.placeId === "string" && PLACE_ID.test(d.placeId) ? d.placeId : null;
   const areaId = clip(d.areaId, 40);
   const pickup = d.fulfilment === "pickup";
   const pickupId = clip(d.pickupId, 40);
@@ -160,7 +163,15 @@ export async function startCheckout(input: {
         }
         scheduledDate = date;
       }
-      where = { area_id: area.id, area_name: area.name, delivery_address: address, delivery_landmark: landmark };
+      // Only the place id goes to the database: create_order copies the
+      // coordinates from what OUR server fetched from Google (place_details_cache).
+      where = {
+        area_id: area.id,
+        area_name: area.name,
+        delivery_address: address,
+        delivery_landmark: landmark,
+        delivery_place_id: placeId,
+      };
     }
 
     // 3. Price changed while they were looking? -----------------------------

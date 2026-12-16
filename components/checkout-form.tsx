@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { confirmCheckout, startCheckout, type CheckoutDetails } from "@/app/checkout/actions";
+import { AddressSearch } from "@/components/address-search";
 import { PaystackTrust } from "@/components/paystack-trust";
 import { Toast } from "@/components/toast";
 import { lastAttempt, rememberAttempt } from "@/lib/checkout-attempt";
@@ -18,7 +19,9 @@ import { whatsappLink } from "@/lib/contact";
 
 const NOT_LISTED = "not-listed";
 const DETAILS_KEY = "jarms-checkout-details";
-const EMPTY: CheckoutDetails = {
+// placeLabel is only for showing the picked place again; the server ignores it.
+type FormDetails = CheckoutDetails & { placeLabel: string };
+const EMPTY: FormDetails = {
   name: "",
   phone: "",
   email: "",
@@ -28,6 +31,8 @@ const EMPTY: CheckoutDetails = {
   areaId: "",
   address: "",
   landmark: "",
+  placeId: "",
+  placeLabel: "",
   when: "asap",
   date: "",
 };
@@ -60,10 +65,12 @@ export function CheckoutForm({
   hours,
   areas,
   places,
+  addressSearch = false,
 }: {
   hours: DayHours[];
   areas: DeliveryArea[];
   places: PickupLocation[];
+  addressSearch?: boolean;
 }) {
   const { cart, mounted, priced, error, fresh, refresh } = usePricedCart();
   const params = useSearchParams();
@@ -73,7 +80,7 @@ export function CheckoutForm({
   // Keep what they typed if they come back from Paystack (same tab only).
   // Read once when the component starts. The form only shows after `mounted`,
   // so the server's empty version is never compared with this one.
-  const [details, setDetails] = useState<CheckoutDetails>(() => {
+  const [details, setDetails] = useState<FormDetails>(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(DETAILS_KEY) ?? "null");
       return saved ? { ...EMPTY, ...saved } : EMPTY;
@@ -444,7 +451,27 @@ export function CheckoutForm({
           </p>
         ) : (
           <>
-            <Field id="address" label="Delivery address" error={formError}>
+            {addressSearch && (
+              <AddressSearch
+                picked={details.placeId ? { placeId: details.placeId, formattedAddress: details.placeLabel } : null}
+                onPick={(p) =>
+                  setDetails((d) => ({
+                    ...d,
+                    placeId: p.placeId,
+                    placeLabel: p.formattedAddress,
+                    // Fill the address line if it's empty; they can add a house number.
+                    address: d.address.trim() ? d.address : p.formattedAddress,
+                  }))
+                }
+                onClear={() => setDetails((d) => ({ ...d, placeId: "", placeLabel: "" }))}
+              />
+            )}
+            <Field
+              id="address"
+              label="Delivery address"
+              hint={addressSearch ? "House number, street and area. Type it if the search can't find it." : undefined}
+              error={formError}
+            >
               <textarea id="co-address" autoComplete="street-address" rows={2} value={details.address} onChange={(e) => set("address", e.target.value)} className={`${inputCls} h-auto py-3`} />
             </Field>
             <Field id="landmark" label="Nearest landmark" hint="Optional" error={formError}>

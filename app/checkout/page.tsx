@@ -28,5 +28,8 @@ export default function CheckoutPage() {
 
 async function CheckoutData() {
   const [hours, areas, places] = await Promise.all([getStoreHours(), getDeliveryAreas(), getPickupLocations()]);
-  return <CheckoutForm hours={hours} areas={areas} places={places} />;
+  // Address search shows only when the Google key is set; otherwise customers
+  // type their address, exactly as before. (The key itself stays on the server.)
+  const addressSearch = Boolean(process.env.GOOGLE_PLACES_API_KEY?.trim());
+  return <CheckoutForm hours={hours} areas={areas} places={places} addressSearch={addressSearch} />;
 }
