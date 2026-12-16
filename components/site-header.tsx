@@ -7,6 +7,7 @@ import { useCartCount } from "@/lib/use-cart";
 
 // Main pages, shown in the header bar and the phone menu.
 const NAV = [
+  { href: "/", label: "Home" },
   { href: "/menu", label: "Menu" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact and FAQ" },
