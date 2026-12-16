@@ -32,6 +32,7 @@ export type TicketOrder = {
   late: boolean;
   pill: { tone: PillTone; text: string };
   note: string | null; // e.g. "For Saturday 20 December"
+  flag: string | null; // payment warning from the database (late, replaced or refunded payment)
   items: { id: string; quantity: number; name: string; toppings: string | null; note: string | null }[];
 };
 
@@ -103,6 +104,15 @@ export function OrderTicket({ order: o, isOwner, done }: { order: TicketOrder; i
           </div>
           {!longPill && <Pill tone={o.pill.tone}>{o.pill.text}</Pill>}
         </div>
+        {o.flag && (
+          <p
+            role="alert"
+            className="mx-4 mb-3 rounded-[10px] border-l-4 border-[#b45309] bg-[#fff7e6] px-3 py-2 text-sm text-[#7a3d00]"
+          >
+            <strong className="block font-bold">Payment warning</strong>
+            {o.flag}
+          </p>
+        )}
         <ul className="flex-1 space-y-1 border-t-2 border-dashed border-line px-4 py-3 text-[15px]">
           {o.items.map((it) => (
             <li key={it.id}>
@@ -168,7 +178,16 @@ export function OrderTicket({ order: o, isOwner, done }: { order: TicketOrder; i
         </div>
       ) : (
         <div className="flex gap-2 px-4 pt-1 pb-4">
-          {next ? (
+          {next && o.flag && next.action === "accept" ? (
+            // A flagged order is never accepted straight from the list: staff
+            // open it, read the warning and check Paystack first.
+            <Link
+              href={`/staff/orders/${o.id}`}
+              className="flex-1 rounded-full bg-[#b45309] px-4 py-3 text-center text-[15px] font-bold text-white hover:bg-[#92400e]"
+            >
+              Check payment first
+            </Link>
+          ) : next ? (
             <button
               disabled={pending}
               onClick={() => (next.action === "send" ? setRider(true) : run(next.action))}

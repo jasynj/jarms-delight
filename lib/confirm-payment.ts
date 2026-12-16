@@ -49,6 +49,13 @@ export async function confirmPayment(reference: string, source: "callback" | "we
     return { state: "error", trackingToken: order.tracking_token };
   }
 
+  if (data.result === "refunded") {
+    // Paystack says "success" for an order we already refunded. The database
+    // left it refunded and flagged it for staff. To the customer and to
+    // Paystack this is "handled": no error, no email, show their order page.
+    console.warn(`Payment success reported for refunded order (${reference})`);
+    return { state: "already_paid", trackingToken: order.tracking_token };
+  }
   if (data.result === "paid" || data.result === "already_paid") {
     // Confirmation email, after the response so the customer never waits on
     // it. Sent at most once per order, whichever path gets here first.

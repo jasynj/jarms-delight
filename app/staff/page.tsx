@@ -98,6 +98,7 @@ function toTicket(o: Row, now: number): TicketOrder {
     late,
     pill,
     note,
+    flag: o.flag_reason,
     items: o.items.map((it) => ({
       id: it.id,
       quantity: it.quantity,
@@ -147,13 +148,14 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/staff">["sea
       .order("created_at", { referencedTable: "order_items" })
       .limit(100)
       .overrideTypes<Row[], { merge: false }>(),
-    // Payments that need a human: amount didn't match what we charged.
+    // Payment warnings on orders that have no ticket in New/In progress:
+    // amount didn't match (unpaid), or a payment arrived after a refund.
+    // Paid orders show their warning on the ticket itself.
     supabase
       .from("orders")
       .select("id, order_number, flag_reason")
       .not("flag_reason", "is", null)
       .neq("payment_status", "paid")
-      .neq("payment_status", "refunded")
       .limit(20),
   ]);
   if (newQ.error || activeQ.error || doneQ.error) {
