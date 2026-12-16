@@ -8,6 +8,7 @@ import { AddressSearch } from "@/components/address-search";
 import { PaystackTrust } from "@/components/paystack-trust";
 import { Toast } from "@/components/toast";
 import { lastAttempt, rememberAttempt } from "@/lib/checkout-attempt";
+import { TEST_SITE_TEXT } from "@/lib/test-site";
 import { formatNaira } from "@/lib/money";
 import { loadPaystack } from "@/lib/paystack-popup";
 import { pickupDates, pickupDaysText, pickupWindow, type PickupLocation } from "@/lib/pickup";
@@ -66,11 +67,13 @@ export function CheckoutForm({
   areas,
   places,
   addressSearch = false,
+  testSite = false,
 }: {
   hours: DayHours[];
   areas: DeliveryArea[];
   places: PickupLocation[];
   addressSearch?: boolean;
+  testSite?: boolean;
 }) {
   const { cart, mounted, priced, error, fresh, refresh } = usePricedCart();
   const params = useSearchParams();
@@ -565,20 +568,24 @@ export function CheckoutForm({
           <p role="alert" className="mt-3 text-sm font-semibold text-brand-dark">{formError.message}</p>
         )}
         {!whatsappOnly && <PaystackTrust className="mt-4" />}
+        {testSite && !whatsappOnly && <p className={testNoteCls}>{TEST_SITE_TEXT}</p>}
         {payButton("mt-4 hidden h-[54px] w-full text-[17px] min-[769px]:flex")}
         <p className="mt-2 text-center text-xs text-muted">You&apos;ll get an email receipt from Paystack.</p>
       </aside>
 
       {/* Phones: Pay bar fixed to the bottom, within thumb reach. */}
       <div className="fixed inset-x-0 bottom-0 z-[5] border-t border-line bg-white px-3 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 min-[769px]:hidden">
+        {testSite && !whatsappOnly && <p className="mb-2 text-center text-xs font-semibold text-ink">Test site: this order won&apos;t be made.</p>}
         {payButton("flex h-[54px] w-full text-[17px]")}
       </div>
-      <div aria-hidden className="h-[60px] min-[769px]:hidden" />
+      <div aria-hidden className={`${testSite && !whatsappOnly ? "h-[84px]" : "h-[60px]"} min-[769px]:hidden`} />
 
       <Toast message={toast} onDone={hideToast} />
     </form>
   );
 }
+
+const testNoteCls = "mt-4 rounded-[12px] bg-ink px-3 py-2 text-center text-sm font-semibold text-white";
 
 const inputCls =
   "h-12 w-full rounded-xl border border-line bg-white px-3 text-base focus:outline-2 focus:outline-offset-2 focus:outline-brand";

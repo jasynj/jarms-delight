@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { TestSiteBanner } from "@/components/test-site-banner";
+import { IS_TEST_SITE } from "@/lib/test-site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,6 +15,8 @@ export const metadata: Metadata = {
   title: "Jarms Delight | Greek yogurt, parfaits, granola and bread",
   description:
     "Order fresh Greek yogurt, parfaits, granola and bread from Jarms Delight. Delivery across Lagos, or pickup in Gbagada and Ikeja.",
+  // Keep the test site out of Google. The live site is indexed normally.
+  ...(IS_TEST_SITE ? { robots: { index: false, follow: false } } : {}),
 };
 
 export const viewport: Viewport = {
@@ -26,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
+        <TestSiteBanner />
         <SiteHeader />
         {children}
         <SiteFooter />

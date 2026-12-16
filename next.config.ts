@@ -17,6 +17,12 @@ const nextConfig: NextConfig = {
       ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/menu-photos/**" }]
       : [],
   },
+  // Test site (anything but Vercel production): also say "don't index" in a
+  // header, which covers files and API responses that have no <meta> tag.
+  async headers() {
+    if (process.env.VERCEL_ENV === "production") return [];
+    return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

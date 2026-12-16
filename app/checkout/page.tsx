@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CheckoutForm } from "@/components/checkout-form";
+import { IS_TEST_SITE } from "@/lib/test-site";
 import { getDeliveryAreas, getPickupLocations, getStoreHours } from "@/lib/store-data";
 
 export const metadata: Metadata = {
@@ -31,5 +32,5 @@ async function CheckoutData() {
   // Address search shows only when the Google key is set; otherwise customers
   // type their address, exactly as before. (The key itself stays on the server.)
   const addressSearch = Boolean(process.env.GOOGLE_PLACES_API_KEY?.trim());
-  return <CheckoutForm hours={hours} areas={areas} places={places} addressSearch={addressSearch} />;
+  return <CheckoutForm hours={hours} areas={areas} places={places} addressSearch={addressSearch} testSite={IS_TEST_SITE} />;
 }
