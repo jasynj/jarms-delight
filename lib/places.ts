@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { allowCall, visitorHash as hashVisitor } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /*
@@ -38,26 +38,13 @@ export function placesKey(): string | null {
   return null;
 }
 
-/** Hash of the visitor's IP (we never store the IP itself). */
+/** Hash of the visitor's IP, salted for Places (we never store the IP itself). */
 export function visitorHash(h: Headers): string {
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
-  return createHash("sha256").update(`jarms-places:${ip}`).digest("hex");
+  return hashVisitor(h, "jarms-places");
 }
 
-/** true = allowed. Fails CLOSED (refuses) if the database can't be reached, to protect the Google bill. */
-export async function allowCall(bucket: string, key: string, limit: number, windowSeconds: number): Promise<boolean> {
-  const { data, error } = await createAdminClient().rpc("rate_limit_hit", {
-    p_bucket: bucket,
-    p_key_hash: key,
-    p_limit: limit,
-    p_window_seconds: windowSeconds,
-  });
-  if (error) {
-    console.error("[places] rate limit check failed", error.message);
-    return false;
-  }
-  return data === true;
-}
+/** Per-visitor limit; refuses if the database can't be reached, to protect the Google bill. */
+export { allowCall };
 
 /** Site-wide calls allowed per Lagos day (Google's own quotas can't be lowered on the free trial). */
 export const DAILY_CAP = { places_autocomplete: 3000, places_details: 300 } as const;
