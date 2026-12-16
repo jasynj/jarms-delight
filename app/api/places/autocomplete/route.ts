@@ -1,4 +1,4 @@
-import { allowCall, autocomplete, MAX_QUERY, placesKey, SESSION_TOKEN, visitorHash } from "@/lib/places";
+import { allowCall, underDailyCap, autocomplete, MAX_QUERY, placesKey, SESSION_TOKEN, visitorHash } from "@/lib/places";
 
 /**
  * POST { q, sessionToken } -> { suggestions: [{ placeId, main, secondary }] }
@@ -27,6 +27,8 @@ export async function POST(req: Request) {
   // refused the same way with or without a key.
   const key = placesKey();
   if (!key) return Response.json({ off: true }, { status: 503 });
+  // Site-wide daily cap: past it, answer like "no key" so the search box hides.
+  if (!(await underDailyCap("places_autocomplete"))) return Response.json({ off: true }, { status: 503 });
   try {
     return Response.json({ suggestions: await autocomplete(key, q, token) });
   } catch (e) {

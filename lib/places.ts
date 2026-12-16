@@ -59,6 +59,30 @@ export async function allowCall(bucket: string, key: string, limit: number, wind
   return data === true;
 }
 
+/** Site-wide calls allowed per Lagos day (Google's own quotas can't be lowered on the free trial). */
+export const DAILY_CAP = { places_autocomplete: 3000, places_details: 300 } as const;
+
+const capWarned = new Set<string>();
+/**
+ * true = allowed and counted. Over the cap, or if the database can't be
+ * reached, it refuses (protects the Google bill) and logs one warning per
+ * bucket per Lagos day on this server instance.
+ */
+export async function underDailyCap(bucket: keyof typeof DAILY_CAP): Promise<boolean> {
+  const { data, error } = await createAdminClient().rpc("daily_cap_hit", { p_bucket: bucket, p_limit: DAILY_CAP[bucket] });
+  if (error) {
+    console.error("[places] daily cap check failed", error.message);
+    return false;
+  }
+  if (data === true) return true;
+  const day = new Date(Date.now() + 3600_000).toISOString().slice(0, 10); // Lagos is UTC+1
+  if (!capWarned.has(`${bucket}:${day}`)) {
+    capWarned.add(`${bucket}:${day}`);
+    console.warn(`[places] daily cap reached for ${bucket} (${DAILY_CAP[bucket]} today, Lagos time): address search is off until midnight; customers type their address.`);
+  }
+  return false;
+}
+
 export type Suggestion = { placeId: string; main: string; secondary: string };
 
 export async function autocomplete(key: string, input: string, sessionToken: string): Promise<Suggestion[]> {
@@ -115,7 +139,7 @@ export async function placeDetails(key: string, placeId: string, sessionToken: s
     signal: AbortSignal.timeout(5000),
     cache: "no-store",
   });
-  if (res.status === 404 || res.status === 400) return null;
+  if (res.status === 404) return null; // a 400/403 (bad key, bad request) is an error, not "not in Lagos"
   if (!res.ok) throw new Error(`Places details HTTP ${res.status}`);
   const p = (await res.json()) as {
     id?: string;

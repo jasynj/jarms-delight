@@ -1,4 +1,4 @@
-import { allowCall, PLACE_ID, placeDetails, placesKey, SESSION_TOKEN, visitorHash } from "@/lib/places";
+import { allowCall, underDailyCap, PLACE_ID, placeDetails, placesKey, SESSION_TOKEN, visitorHash } from "@/lib/places";
 
 /**
  * POST { placeId, sessionToken } -> { placeId, formattedAddress }
@@ -28,6 +28,8 @@ export async function POST(req: Request) {
   // refused the same way with or without a key.
   const key = placesKey();
   if (!key) return Response.json({ off: true }, { status: 503 });
+  // Site-wide daily cap: past it, answer like "no key" so the search box hides.
+  if (!(await underDailyCap("places_details"))) return Response.json({ off: true }, { status: 503 });
   try {
     const d = await placeDetails(key, placeId, token);
     if (!d) return Response.json({ error: "outside_lagos" }, { status: 422 });
