@@ -6,8 +6,8 @@ import { createStaffClient } from "@/lib/supabase/server";
 
 /*
  * "Sold out" switches for every size and topping. Staff can ONLY flip
- * in stock / sold out here. Prices, names and sizes are changed by the owner
- * in the Supabase dashboard for now.
+ * in stock / sold out here. Prices, names, sizes and photos are changed by
+ * the owner on the Menu page (/staff/menu).
  */
 export default function StockPage() {
   return (
