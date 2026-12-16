@@ -41,7 +41,7 @@ This repo is **public**: never commit secrets, key values, personal emails or ph
 - The project keeps a separate permissions list outside this repo; follow what the session's instructions say.
 
 ## Integrations
-- Google Places address search: server routes `app/api/places/*`, `lib/places.ts`. Lagos only, session tokens, per-IP limits and daily caps (300 details, 3,000 searches). The coordinates come from our cache (`place_details_cache`), never from the browser. Before launch: clear coordinates after delivery (Google's 30-day rule), keep the place id.
+- Google Places address search: server routes `app/api/places/*`, `lib/places.ts`. Lagos only, session tokens, per-IP limits and daily caps (300 details, 3,000 searches). The coordinates come from our cache (`place_details_cache`), never from the browser. Google's 30-day rule: coordinates and formatted address are cleared by the database when an order is delivered or collected, and a daily pg_cron job clears anything older than 29 days (orders and `place_details_cache`). The place id is kept.
 - Order confirmation email: `lib/order-email.ts`, via Resend's HTTP API. Off (one warning) until both env vars are set. Sent once per order (atomic claim on `orders.confirmation_email_sent_at`), after the response; email trouble never breaks payment.
 
 ## Env var names (values never in the repo)
