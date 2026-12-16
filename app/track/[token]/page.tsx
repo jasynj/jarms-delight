@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ClearCartOnPaid } from "@/components/clear-cart-on-paid";
 import { confirmPayment } from "@/lib/confirm-payment";
 import { formatNaira } from "@/lib/money";
+import { emailFrom, maskEmail } from "@/lib/order-email";
 import { pickupWindow } from "@/lib/pickup";
 import { formatDate } from "@/lib/store-hours";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -60,6 +61,8 @@ type Order = {
   rejection_reason: string | null;
   expires_at: string;
   created_at: string;
+  customer_email: string;
+  confirmation_email_sent_at: string | null;
   items: {
     id: string;
     product_name: string;
@@ -76,7 +79,7 @@ async function loadOrder(token: string) {
   const { data } = await createAdminClient()
     .from("orders")
     .select(
-      "id, order_number, status, payment_status, paystack_reference, area_name, fulfillment_type, pickup_location_name, pickup_address, place:pickup_locations(opens_at, closes_at), scheduled_date, subtotal_kobo, delivery_fee_kobo, total_kobo, rejection_reason, rider_name, rider_phone, expires_at, created_at, items:order_items(id, product_name, variant_label, unit_price_kobo, quantity, line_total_kobo, note, toppings:order_item_toppings(topping_name, quantity, unit_price_kobo))"
+      "id, order_number, status, payment_status, paystack_reference, area_name, fulfillment_type, pickup_location_name, pickup_address, place:pickup_locations(opens_at, closes_at), scheduled_date, subtotal_kobo, delivery_fee_kobo, total_kobo, rejection_reason, rider_name, rider_phone, expires_at, created_at, customer_email, confirmation_email_sent_at, items:order_items(id, product_name, variant_label, unit_price_kobo, quantity, line_total_kobo, note, toppings:order_item_toppings(topping_name, quantity, unit_price_kobo))"
     )
     .eq("tracking_token", token)
     .order("created_at", { referencedTable: "order_items" })
@@ -118,8 +121,14 @@ async function OrderDetails({
         <div role="status" className="mt-6 rounded-[14px] bg-[#e8f6ee] p-4 text-[#1d5e3a]">
           <p className="font-bold">Payment received. Thank you!</p>
           <p className="mt-1 text-sm">
-            Paystack has emailed your receipt. Save your order number <strong>#{order.order_number}</strong>. You can
-            track it any time at{" "}
+            {order.confirmation_email_sent_at || emailFrom() ? (
+              <>
+                We&apos;ve emailed your order number and tracking link to {maskEmail(order.customer_email)}.{" "}
+              </>
+            ) : (
+              <>Paystack has emailed your receipt. </>
+            )}
+            Save your order number <strong>#{order.order_number}</strong>. You can track it any time at{" "}
             <Link href="/track" className="font-semibold underline">
               Track my order
             </Link>{" "}

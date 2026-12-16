@@ -1,4 +1,6 @@
 import "server-only";
+import { after } from "next/server";
+import { sendOrderConfirmation } from "@/lib/order-email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyTransaction } from "@/lib/paystack";
 
@@ -19,7 +21,7 @@ export async function confirmPayment(reference: string, source: "callback" | "we
   const supabase = createAdminClient();
   const { data: order } = await supabase
     .from("orders")
-    .select("tracking_token")
+    .select("id, tracking_token")
     .eq("paystack_reference", reference)
     .maybeSingle();
   if (!order) return { state: "not_found", trackingToken: null };
@@ -48,6 +50,9 @@ export async function confirmPayment(reference: string, source: "callback" | "we
   }
 
   if (data.result === "paid" || data.result === "already_paid") {
+    // Confirmation email, after the response so the customer never waits on
+    // it. Sent at most once per order, whichever path gets here first.
+    after(() => sendOrderConfirmation(order.id));
     return { state: data.result, trackingToken: order.tracking_token };
   }
   if (data.result === "amount_mismatch") {
