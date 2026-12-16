@@ -39,6 +39,15 @@ export function ago(mins: number): string {
   return `${d} day${d === 1 ? "" : "s"} ago`;
 }
 
+/** Short wait for a pill: "18 min", "2 hr 5 min", "3 days". */
+export function waited(mins: number): string {
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  if (h < 24) return `${h} hr ${mins % 60} min`;
+  const d = Math.floor(h / 24);
+  return `${d} day${d === 1 ? "" : "s"}`;
+}
+
 export function isOverdue(o: { status: string; paid_at: string | null }, now: number): boolean {
   return o.status === "paid" && minutesSince(o.paid_at, now) >= OVERDUE_MINUTES;
 }

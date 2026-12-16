@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { StaffHeader } from "@/components/staff/staff-header";
+import { StaffShell } from "@/components/staff/staff-shell";
 import { StockToggle } from "@/components/staff/stock-toggle";
 import { requireStaff } from "@/lib/staff-auth";
 import { createStaffClient } from "@/lib/supabase/server";
@@ -11,18 +11,16 @@ import { createStaffClient } from "@/lib/supabase/server";
  */
 export default function StockPage() {
   return (
-    <>
-      <StaffHeader active="stock" />
-      <main className="mx-auto w-full max-w-[900px] flex-1 px-3 py-4">
-        <h1 className="text-xl font-bold">Sold out today?</h1>
-        <p className="mt-1 text-sm text-muted">
+    <StaffShell active="stock" title="Sold out">
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-3 py-4 lg:px-6">
+        <p className="text-sm text-muted">
           Turn something off and customers see &quot;Sold out&quot; straight away and can&apos;t pay for it.
         </p>
         <Suspense fallback={<p className="p-6 text-center text-muted">Loading...</p>}>
           <StockList />
         </Suspense>
       </main>
-    </>
+    </StaffShell>
   );
 }
 
@@ -40,11 +38,11 @@ async function StockList() {
   ]);
 
   return (
-    <div className="mt-4 space-y-3">
+    <div className="mt-3 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
       {(products.data ?? []).map((p) => (
-        <section key={p.id} className="rounded-[14px] bg-white p-4 shadow-sm">
+        <section key={p.id} className="rounded-[16px] bg-white px-4 pt-3.5 pb-1.5 shadow-[0_1px_3px_rgba(43,32,36,0.1)]">
           <h2 className="font-bold">{p.name}</h2>
-          <ul className="mt-1 divide-y divide-line">
+          <ul className="mt-2 divide-y divide-line border-t-2 border-dashed border-line">
             {p.variants
               .filter((v) => v.is_active)
               .map((v) => (
@@ -55,9 +53,9 @@ async function StockList() {
           </ul>
         </section>
       ))}
-      <section className="rounded-[14px] bg-white p-4 shadow-sm">
+      <section className="rounded-[16px] bg-white px-4 pt-3.5 pb-1.5 shadow-[0_1px_3px_rgba(43,32,36,0.1)]">
         <h2 className="font-bold">Parfait toppings</h2>
-        <ul className="mt-1 divide-y divide-line">
+        <ul className="mt-2 divide-y divide-line border-t-2 border-dashed border-line">
           {(toppings.data ?? []).map((t) => (
             <li key={t.id}>
               <StockToggle kind="topping" id={t.id} label={t.name} available={t.is_available} />

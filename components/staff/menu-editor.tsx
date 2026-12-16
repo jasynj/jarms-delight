@@ -8,9 +8,8 @@ import { parseNairaToKobo } from "@/lib/parse-naira";
 import { productImage } from "@/lib/product-images";
 
 /*
- * Owner menu editor. Plain on purpose: the staff area is being restyled
- * separately. This component never decides a price: it shows a preview of
- * what was typed, and the server parses and checks it again.
+ * Owner menu editor. This component never decides a price: it shows a
+ * preview of what was typed, and the server parses and checks it again.
  */
 
 export type EditorProduct = {
@@ -33,8 +32,8 @@ const CATEGORIES = [
   { id: "bread", label: "Bread" },
 ];
 
-const card = "rounded-[14px] bg-white p-4 shadow-sm";
-const input = "w-full rounded-[10px] border border-line px-3 py-2.5 text-base";
+const card = "rounded-[16px] bg-white p-4 shadow-[0_1px_3px_rgba(43,32,36,0.1)]";
+const input = "w-full rounded-[12px] border border-line px-3 py-2.5 text-base";
 const btn = "rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60";
 
 /** Runs a save, shows the result, refreshes the page data. */
@@ -66,7 +65,7 @@ function useSave() {
 
 export function MenuEditor({ products, toppings, log }: { products: EditorProduct[]; toppings: EditorTopping[]; log: LogRow[] }) {
   return (
-    <div className="mt-4 space-y-3">
+    <div className="space-y-3">
       <p className="text-sm text-muted">
         Price changes show on the menu within seconds. Orders already paid keep the price they were paid at. Nothing is
         ever deleted: hide items instead.
@@ -101,7 +100,7 @@ function AddProduct() {
 
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className={`${btn} w-full bg-plum py-3 text-white`}>
+      <button onClick={() => setOpen(true)} className={`${btn} w-full bg-brand py-3 text-white hover:bg-brand-dark`}>
         + Add a new product
       </button>
     );
@@ -178,7 +177,7 @@ function ProductCard({ p }: { p: EditorProduct }) {
         <PhotoUpload productId={p.id} />
       </div>
 
-      <h3 className="mt-3 text-sm font-semibold">Sizes</h3>
+      <h3 className="mt-3 border-t-2 border-dashed border-line pt-3 text-sm font-semibold">Sizes</h3>
       <ul className="divide-y divide-line">
         {p.variants.map((v) => (
           <li key={v.id} className={`py-3 ${v.is_active ? "" : "opacity-70"}`}>
@@ -186,7 +185,7 @@ function ProductCard({ p }: { p: EditorProduct }) {
             <div className="flex items-center justify-between gap-2">
               <ActiveToggle kind="size" id={v.id} active={v.is_active} />
               {v.is_active && p.is_active && (
-                <a href={`/menu/${v.slug}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-plum underline">
+                <a href={`/menu/${v.slug}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-brand-dark underline">
                   View page
                 </a>
               )}
@@ -309,7 +308,7 @@ function AddSize({ productId, productName }: { productId: string; productName: s
 
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="mt-2 text-sm font-semibold text-plum underline">
+      <button onClick={() => setOpen(true)} className="mt-2 text-sm font-semibold text-brand-dark underline">
         + Add a size
       </button>
     );

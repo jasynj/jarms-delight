@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { OrderActions } from "@/components/staff/order-actions";
-import { StaffHeader } from "@/components/staff/staff-header";
+import { Pill, statusPill } from "@/components/staff/pill";
+import { StaffShell } from "@/components/staff/staff-shell";
 import { formatNaira } from "@/lib/money";
 import { requireStaff } from "@/lib/staff-auth";
-import { ago, isOverdue, minutesSince, requestTime, STATUS_LABEL } from "@/lib/staff-orders";
+import { ago, isOverdue, minutesSince, requestTime, STATUS_LABEL, waited } from "@/lib/staff-orders";
 import { pickupWindow } from "@/lib/pickup";
 import { formatDate } from "@/lib/store-hours";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -54,19 +55,20 @@ type Order = {
 
 export default function StaffOrderPage(props: PageProps<"/staff/orders/[id]">) {
   return (
-    <>
-      <StaffHeader active="orders" />
-      <main className="mx-auto w-full max-w-[900px] flex-1 px-3 py-4">
-        <Link href="/staff" className="mb-3 inline-block text-sm font-semibold text-plum">
+    <StaffShell active="orders" title="Order">
+      <main className="mx-auto w-full max-w-[1100px] flex-1 px-3 py-4 lg:px-6">
+        <Link href="/staff" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-dark">
           ← All orders
         </Link>
         <Suspense fallback={<p className="p-6 text-center text-muted">Loading order...</p>}>
           <OrderDetail params={props.params} />
         </Suspense>
       </main>
-    </>
+    </StaffShell>
   );
 }
+
+const card = "rounded-[16px] bg-white p-4 shadow-[0_1px_3px_rgba(43,32,36,0.1)]";
 
 async function OrderDetail({ params }: { params: PageProps<"/staff/orders/[id]">["params"] }) {
   const staff = await requireStaff();
@@ -106,35 +108,96 @@ async function OrderDetail({ params }: { params: PageProps<"/staff/orders/[id]">
     minute: "2-digit",
   });
 
+  const pill =
+    o.status === "paid"
+      ? { tone: late ? ("late" as const) : ("new" as const), text: late ? `Waiting ${waited(minutesSince(o.paid_at, now))}` : "New" }
+      : statusPill(o.status, o.payment_status, STATUS_LABEL[o.status]);
+
   return (
-    <div className="space-y-3">
-      <section className={`rounded-[14px] bg-white p-4 shadow-sm ${late ? "ring-2 ring-[#b00045]" : ""}`}>
-        <div className="flex items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-bold">Order #{o.order_number}</h1>
-          <span className="text-xl font-bold">{formatNaira(o.total_kobo)}</span>
-        </div>
-        <p className="mt-1 font-semibold text-plum">{STATUS_LABEL[o.status] ?? o.status}</p>
-        <p className="mt-1 text-sm text-muted">Paid {ago(minutesSince(o.paid_at, now))}</p>
-        {late && <p className="mt-2 font-bold text-[#b00045]">This order has waited over 15 minutes. Please answer it.</p>}
-        {o.flag_reason && (
-          <p className="mt-2 rounded-[10px] bg-gold p-3 text-sm text-gold-ink">
-            <strong>Needs checking:</strong> {o.flag_reason} (Paystack reference {o.paystack_reference})
+    <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+      {/* Summary and the next step: first on phones, a sticky right column on laptops. */}
+      <div className="space-y-3 lg:sticky lg:top-[72px] lg:order-2">
+        <section className={`${card} ${late ? "ring-2 ring-[#b00045]" : ""}`}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-2xl leading-tight font-bold">#{o.order_number}</h2>
+              <p className="text-sm text-muted">
+                {o.customer_name} · Paid {ago(minutesSince(o.paid_at, now))}
+              </p>
+            </div>
+            <Pill tone={pill.tone}>{pill.text}</Pill>
+          </div>
+          <p className="mt-3 flex items-baseline justify-between border-t-2 border-dashed border-line pt-3">
+            <span className="text-sm text-muted">Total paid</span>
+            <span className="text-xl font-bold tabular-nums">{formatNaira(o.total_kobo)}</span>
           </p>
-        )}
+          {late && <p className="mt-2 font-bold text-[#b00045]">This order has waited over 15 minutes. Please answer it.</p>}
+          {o.flag_reason && (
+            <p className="mt-2 rounded-[10px] bg-gold p-3 text-sm text-gold-ink">
+              <strong>Needs checking:</strong> {o.flag_reason} (Paystack reference {o.paystack_reference})
+            </p>
+          )}
+          <div className="mt-3">
+            <OrderActions
+              orderId={o.id}
+              status={o.status}
+              paymentStatus={o.payment_status}
+              isOwner={staff.role === "owner"}
+              reference={o.paystack_reference}
+              pickup={o.fulfillment_type === "pickup"}
+              totalKobo={o.total_kobo}
+            />
+          </div>
+        </section>
+      </div>
+
+      <div className="space-y-3 lg:order-1">
+      <section className={card}>
+        <h2 className="font-bold">Items</h2>
+        <ul className="mt-2 space-y-2 border-t-2 border-dashed border-line pt-3">
+          {o.items.map((it) => (
+            <li key={it.id}>
+              <div className="flex justify-between gap-3">
+                <span className="flex gap-2 text-[17px]">
+                  <span className="min-w-[30px] font-extrabold">{it.quantity}×</span>
+                  <span className="font-semibold">
+                    {it.product_name} {it.variant_label}
+                  </span>
+                </span>
+                <span className="tabular-nums">{formatNaira(it.line_total_kobo)}</span>
+              </div>
+              {it.toppings.length > 0 && (
+                <p className="pl-[38px] text-sm text-muted">
+                  + {it.toppings.map((t) => `${t.quantity} ${t.topping_name}`).join(", ")} on each
+                </p>
+              )}
+              {it.note && (
+                <p className="mt-1 ml-[38px] inline-block rounded-[8px] bg-gold px-2 py-1 text-sm text-gold-ink">
+                  Note: {it.note}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+        <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
+          <div className="flex justify-between">
+            <dt className="text-muted">Items</dt>
+            <dd className="tabular-nums">{formatNaira(o.subtotal_kobo)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-muted">{o.fulfillment_type === "pickup" ? "Pickup" : "Delivery"}</dt>
+            <dd className="tabular-nums">{o.fulfillment_type === "pickup" ? "Free" : formatNaira(o.delivery_fee_kobo)}</dd>
+          </div>
+          <div className="flex justify-between font-bold">
+            <dt>Total paid</dt>
+            <dd className="tabular-nums">{formatNaira(o.total_kobo)}</dd>
+          </div>
+        </dl>
       </section>
 
-      <OrderActions
-        orderId={o.id}
-        status={o.status}
-        paymentStatus={o.payment_status}
-        isOwner={staff.role === "owner"}
-        reference={o.paystack_reference}
-        pickup={o.fulfillment_type === "pickup"}
-      />
-
       {o.fulfillment_type === "pickup" ? (
-        <section className="rounded-[14px] bg-white p-4 shadow-sm">
-          <h2 className="font-bold">PICKUP (customer collects, no rider)</h2>
+        <section className={card}>
+          <h2 className="font-bold">Pickup <span className="font-normal text-muted">(customer collects, no rider)</span></h2>
           <p className="mt-2 font-semibold">
             {o.scheduled_date ? `On ${formatDate(o.scheduled_date)}` : "Day not set"}
             {o.place &&
@@ -144,31 +207,34 @@ async function OrderDetail({ params }: { params: PageProps<"/staff/orders/[id]">
           {o.pickup_address && <p className="mt-1 text-sm text-muted">{o.pickup_address}</p>}
         </section>
       ) : (
-      <section className="rounded-[14px] bg-white p-4 shadow-sm">
-        <h2 className="font-bold">Delivery</h2>
-        <p className="mt-2 font-semibold">
-          {o.scheduled_date ? `For ${formatDate(o.scheduled_date)}` : "As soon as possible"}
-        </p>
-        <p className="mt-1">
-          {o.area_name}
-          {o.area?.zone?.name ? ` (${o.area.zone.name})` : ""}
-        </p>
-        <p className="mt-1">{o.delivery_address}</p>
-        {o.delivery_landmark && <p className="mt-1 text-sm text-muted">Landmark: {o.delivery_landmark}</p>}
-        {o.rider_name && (
-          <p className="mt-2 text-sm">
-            Rider: {o.rider_name}, {o.rider_phone}
+        <section className={card}>
+          <h2 className="font-bold">Delivery</h2>
+          <p className="mt-2 font-semibold">
+            {o.scheduled_date ? `For ${formatDate(o.scheduled_date)}` : "As soon as possible"}
           </p>
-        )}
-      </section>
+          <p className="mt-1">
+            {o.area_name}
+            {o.area?.zone?.name ? ` (${o.area.zone.name})` : ""}
+          </p>
+          <p className="mt-1">{o.delivery_address}</p>
+          {o.delivery_landmark && <p className="mt-1 text-sm text-muted">Landmark: {o.delivery_landmark}</p>}
+          {o.rider_name && (
+            <p className="mt-2 text-sm">
+              Rider: {o.rider_name}, {o.rider_phone}
+            </p>
+          )}
+        </section>
       )}
 
-      <section className="rounded-[14px] bg-white p-4 shadow-sm">
+      <section className={card}>
         <h2 className="font-bold">Customer</h2>
         <p className="mt-2">{o.customer_name}</p>
         <p className="mt-1 text-sm text-muted">{o.customer_email}</p>
         <div className="mt-3 flex gap-2">
-          <a href={`tel:${o.customer_phone}`} className="flex-1 rounded-full border border-line py-2.5 text-center font-semibold">
+          <a
+            href={`tel:${o.customer_phone}`}
+            className="flex-1 rounded-full border border-line py-2.5 text-center font-semibold hover:bg-[#faf6f4]"
+          >
             Call {o.customer_phone}
           </a>
           <a
@@ -182,45 +248,9 @@ async function OrderDetail({ params }: { params: PageProps<"/staff/orders/[id]">
         </div>
       </section>
 
-      <section className="rounded-[14px] bg-white p-4 shadow-sm">
-        <h2 className="font-bold">Items</h2>
-        <ul className="mt-2 divide-y divide-line">
-          {o.items.map((it) => (
-            <li key={it.id} className="py-2.5">
-              <div className="flex justify-between gap-3">
-                <span className="text-lg font-semibold">
-                  {it.quantity} × {it.product_name} {it.variant_label}
-                </span>
-                <span>{formatNaira(it.line_total_kobo)}</span>
-              </div>
-              {it.toppings.length > 0 && (
-                <p className="text-sm">
-                  + {it.toppings.map((t) => `${t.quantity} ${t.topping_name}`).join(", ")} on each
-                </p>
-              )}
-              {it.note && <p className="mt-1 rounded-[8px] bg-gold px-2 py-1 text-sm text-gold-ink">Note: {it.note}</p>}
-            </li>
-          ))}
-        </ul>
-        <dl className="mt-2 space-y-1 border-t border-line pt-2 text-sm">
-          <div className="flex justify-between">
-            <dt>Items</dt>
-            <dd>{formatNaira(o.subtotal_kobo)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt>{o.fulfillment_type === "pickup" ? "Pickup" : "Delivery"}</dt>
-            <dd>{o.fulfillment_type === "pickup" ? "Free" : formatNaira(o.delivery_fee_kobo)}</dd>
-          </div>
-          <div className="flex justify-between font-bold">
-            <dt>Total paid</dt>
-            <dd>{formatNaira(o.total_kobo)}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section className="rounded-[14px] bg-white p-4 shadow-sm">
+      <section className={card}>
         <h2 className="font-bold">History</h2>
-        <ol className="mt-2 space-y-2 text-sm">
+        <ol className="mt-2 space-y-3 border-l-2 border-line pl-3 text-sm">
           {o.history.map((h) => (
             <li key={h.id}>
               <span className="text-muted">{lagosTime.format(new Date(h.created_at))}</span>
@@ -231,6 +261,7 @@ async function OrderDetail({ params }: { params: PageProps<"/staff/orders/[id]">
           ))}
         </ol>
       </section>
+      </div>
     </div>
   );
 }

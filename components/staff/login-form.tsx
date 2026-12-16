@@ -17,7 +17,7 @@ export function LoginForm() {
           // React clears the form after each try; keep the email so only the
           // password needs typing again.
           defaultValue={state.email}
-          className="mt-1 w-full rounded-[10px] border border-line px-3 py-3 text-base"
+          className="mt-1 w-full rounded-[12px] border border-line px-3 py-3 text-base"
         />
       </label>
       <label className="block">
@@ -27,7 +27,7 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
-          className="mt-1 w-full rounded-[10px] border border-line px-3 py-3 text-base"
+          className="mt-1 w-full rounded-[12px] border border-line px-3 py-3 text-base"
         />
       </label>
       {state.error && (
@@ -37,7 +37,7 @@ export function LoginForm() {
       )}
       <button
         disabled={pending}
-        className="w-full rounded-full bg-brand py-3.5 font-bold text-white disabled:opacity-60"
+        className="w-full rounded-full bg-brand py-3.5 font-bold text-white hover:bg-brand-dark disabled:opacity-60"
       >
         {pending ? "Logging in..." : "Log in"}
       </button>

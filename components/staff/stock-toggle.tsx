@@ -30,8 +30,8 @@ export function StockToggle({
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 py-2.5">
-      <span className={available ? "" : "text-muted line-through"}>{label}</span>
+    <div className="flex items-center justify-between gap-3 py-3">
+      <span className={available ? "font-medium" : "text-muted line-through"}>{label}</span>
       <div className="text-right">
         <button
           onClick={flip}

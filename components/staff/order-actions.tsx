@@ -3,32 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { orderAction } from "@/app/staff/actions";
+import { formatNaira } from "@/lib/money";
+import { canReject, canUndo, nextStep, refundDue as isRefundDue } from "@/lib/order-steps";
 
 /*
- * The buttons on an order. This only decides which buttons to SHOW. The
- * server (and the database function behind it) decides what is ALLOWED, so
- * hiding a button here is about tidiness, not security.
+ * The buttons on the full order page. Which buttons show comes from
+ * lib/order-steps (shared with the tickets on the list). The server (and the
+ * database function behind it) decides what is ALLOWED, so hiding a button
+ * here is about tidiness, not security.
  *
  * We send the status the person is looking at ("expectedStatus"). If someone
  * else changed the order a second ago, the server refuses instead of acting
  * on an order that no longer looks like this screen.
  */
-
-const NEXT: Record<string, { action: string; label: string } | undefined> = {
-  paid: { action: "accept", label: "Accept order" },
-  accepted: { action: "start", label: "Start making it" },
-  preparing: { action: "send", label: "Send out for delivery" },
-  out_for_delivery: { action: "deliver", label: "Mark as delivered" },
-};
-// Pickup orders: no rider. Ready on the shelf, then the customer collects it.
-const NEXT_PICKUP: Record<string, { action: string; label: string } | undefined> = {
-  ...NEXT,
-  preparing: { action: "ready", label: "Mark ready for pickup" },
-  out_for_delivery: undefined,
-  ready_for_pickup: { action: "collect", label: "Mark as collected" },
-};
-const CAN_REJECT = ["paid", "accepted", "preparing"];
-const CAN_UNDO = ["accepted", "preparing", "out_for_delivery", "delivered", "ready_for_pickup", "collected", "rejected"];
 
 type Panel = null | "send" | "reject";
 
@@ -39,8 +26,10 @@ export function OrderActions({
   isOwner,
   reference,
   pickup,
+  totalKobo,
 }: {
   pickup: boolean;
+  totalKobo: number;
   orderId: string;
   status: string;
   paymentStatus: string;
@@ -65,12 +54,12 @@ export function OrderActions({
     });
   }
 
-  const next = (pickup ? NEXT_PICKUP : NEXT)[status];
-  const refundDue = status === "rejected" && paymentStatus === "paid";
+  const next = nextStep(status, pickup);
+  const refundDue = isRefundDue(status, paymentStatus);
   const big = "w-full rounded-full py-3.5 text-base font-bold disabled:opacity-60";
 
   return (
-    <section className="space-y-2 rounded-[14px] bg-white p-4 shadow-sm">
+    <div className="space-y-2">
       {message && (
         <p
           role={message.ok ? "status" : "alert"}
@@ -84,9 +73,9 @@ export function OrderActions({
         <button
           disabled={pending}
           onClick={() => (next.action === "send" ? setPanel("send") : run(next.action))}
-          className={`${big} bg-brand text-white`}
+          className={`${big} bg-brand text-white hover:bg-brand-dark`}
         >
-          {pending ? "Saving..." : next.label}
+          {pending ? "Saving..." : next.action === "accept" ? `${next.label} · ${formatNaira(totalKobo)}` : next.label}
         </button>
       )}
 
@@ -98,7 +87,7 @@ export function OrderActions({
             onChange={(e) => setRiderName(e.target.value)}
             placeholder="Rider's name"
             maxLength={60}
-            className="w-full rounded-[10px] border border-line px-3 py-3 text-base"
+            className="w-full rounded-[12px] border border-line px-3 py-3 text-base"
           />
           <input
             value={riderPhone}
@@ -106,10 +95,10 @@ export function OrderActions({
             placeholder="Rider's phone number"
             type="tel"
             maxLength={20}
-            className="w-full rounded-[10px] border border-line px-3 py-3 text-base"
+            className="w-full rounded-[12px] border border-line px-3 py-3 text-base"
           />
           <p className="text-xs text-muted">The customer will see the rider&apos;s name and number on their tracking page.</p>
-          <button disabled={pending} onClick={() => run("send", { riderName, riderPhone })} className={`${big} bg-brand text-white`}>
+          <button disabled={pending} onClick={() => run("send", { riderName, riderPhone })} className={`${big} bg-brand text-white hover:bg-brand-dark`}>
             {pending ? "Saving..." : "Send out"}
           </button>
           <button onClick={() => setPanel(null)} className="w-full py-2 text-sm text-muted">
@@ -118,8 +107,8 @@ export function OrderActions({
         </div>
       )}
 
-      {CAN_REJECT.includes(status) && panel === null && (
-        <button disabled={pending} onClick={() => setPanel("reject")} className={`${big} border-2 border-line text-ink`}>
+      {canReject(status) && panel === null && (
+        <button disabled={pending} onClick={() => setPanel("reject")} className={`${big} border border-line text-ink hover:bg-[#faf6f4]`}>
           Reject order
         </button>
       )}
@@ -133,7 +122,7 @@ export function OrderActions({
             maxLength={200}
             rows={2}
             placeholder="For example: We're out of strawberries today."
-            className="w-full rounded-[10px] border border-line px-3 py-2 text-base"
+            className="w-full rounded-[12px] border border-line px-3 py-2 text-base"
           />
           <p className="text-xs text-muted">The customer sees this. You will then need to refund them in Paystack.</p>
           <button
@@ -169,7 +158,7 @@ export function OrderActions({
       {status === "delivered" && <p className="text-sm text-muted">Delivered. Nothing more to do.</p>}
       {status === "collected" && <p className="text-sm text-muted">Collected. Nothing more to do.</p>}
 
-      {isOwner && CAN_UNDO.includes(status) && paymentStatus !== "refunded" && panel === null && (
+      {canUndo(status, paymentStatus, isOwner) && panel === null && (
         <button
           disabled={pending}
           onClick={() => {
@@ -180,6 +169,6 @@ export function OrderActions({
           Undo last step (owner only)
         </button>
       )}
-    </section>
+    </div>
   );
 }

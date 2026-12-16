@@ -72,7 +72,7 @@ export function LiveAlerts({ waiting, overdue }: { waiting: number; overdue: num
   ) : (
     <button
       onClick={turnOnSound}
-      className="mb-3 w-full rounded-[14px] border-2 border-dashed border-plum/40 bg-white p-3 text-sm font-semibold text-plum"
+      className="mb-3 w-full rounded-[16px] border-2 border-dashed border-brand/40 bg-white p-3 text-sm font-semibold text-brand-dark"
     >
       Tap to turn on sound alerts for new orders
     </button>

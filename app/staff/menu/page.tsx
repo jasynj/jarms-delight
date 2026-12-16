@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { MenuEditor, type EditorProduct, type EditorTopping, type LogRow } from "@/components/staff/menu-editor";
-import { StaffHeader } from "@/components/staff/staff-header";
+import { StaffShell } from "@/components/staff/staff-shell";
 import { requireStaff } from "@/lib/staff-auth";
 import { createStaffClient } from "@/lib/supabase/server";
 
@@ -12,15 +12,13 @@ import { createStaffClient } from "@/lib/supabase/server";
  */
 export default function MenuAdminPage() {
   return (
-    <>
-      <StaffHeader active="menu" />
-      <main className="mx-auto w-full max-w-[900px] flex-1 px-3 py-4">
-        <h1 className="text-xl font-bold">Menu and prices</h1>
+    <StaffShell active="menu" title="Menu and prices">
+      <main className="mx-auto w-full max-w-[900px] flex-1 px-3 py-4 lg:px-6">
         <Suspense fallback={<p className="p-6 text-center text-muted">Loading...</p>}>
           <MenuData />
         </Suspense>
       </main>
-    </>
+    </StaffShell>
   );
 }
 
@@ -28,7 +26,7 @@ async function MenuData() {
   const staff = await requireStaff();
   if (staff.role !== "owner") {
     return (
-      <p className="mt-4 rounded-[14px] bg-white p-6 text-center shadow-sm">
+      <p className="rounded-[16px] bg-white p-6 text-center shadow-[0_1px_3px_rgba(43,32,36,0.1)]">
         Only the owner can change the menu and prices. To mark something sold out, use the Sold out tab.
       </p>
     );
