@@ -104,7 +104,6 @@ export function GranolaStory() {
       <h2 id="granola-story-heading" className="text-lg font-bold min-[481px]:text-xl">
         Why granola
       </h2>
-      <p className="mt-0.5 text-[13px] text-muted min-[481px]:text-sm">Made in our Gbagada kitchen with oats, nuts and honey</p>
       <GranolaStoryCarousel count={count} label="5 reasons to add granola to your breakfast" className={`mt-3.5 ${poppins.className}`}>
         {GRANOLA_STORY.map((card, i) => (
           <StoryCard key={i} card={card} n={i + 1} count={count} />
