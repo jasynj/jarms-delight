@@ -50,7 +50,8 @@ export default function HomePage() {
             title="Greek yogurt, parfaits and granola, made fresh"
             text="Order online, choose your delivery day and pay securely. We deliver across Lagos."
             cta={{ href: "/menu", label: "Order now" }}
-            art="hero"
+            art={["granola", "yogurt", "parfait"]}
+            priority
           />
           <Slide
             tone="gold"
@@ -66,7 +67,7 @@ export default function HomePage() {
             title="Parfait cups for your next event"
             text="Birthdays, office meetings, church programmes and weddings. Tell us the date and the number of guests."
             cta={{ href: "#events", label: "Plan your event" }}
-            art={["parfait", "parfait", "granola"]}
+            art="events"
           />
         </BannerCarousel>
 
@@ -226,13 +227,15 @@ function Slide({
   text,
   cta,
   art,
+  priority = false,
 }: {
   tone: keyof typeof TONES;
   eyebrow: string;
   title: string;
   text: string;
   cta: { href: string; label: string };
-  art: CutName[] | "hero";
+  art: CutName[] | "events";
+  priority?: boolean;
 }) {
   const t = TONES[tone];
   return (
@@ -247,46 +250,19 @@ function Slide({
           {cta.label}
         </Link>
       </div>
-      {art === "hero" ? (
-        <HeroArt />
+      {art === "events" ? (
+        <Image
+          src="/products/cut/hero-events.webp"
+          alt="Four Jarms Delight parfait cups topped with fresh fruit and granola"
+          width={920}
+          height={1014}
+          sizes="(max-width: 720px) 0px, 290px"
+          className="hidden h-[290px] w-full scale-110 object-contain drop-shadow-[0_12px_12px_rgba(45,5,28,0.28)] min-[721px]:block"
+        />
       ) : (
-        <Art names={art} plate={tone === "plum"} className="hidden h-[290px] min-[721px]:block" />
+        <Art names={art} priority={priority} className="hidden h-[290px] min-[721px]:block" />
       )}
     </article>
-  );
-}
-
-/** The three products share a baseline, with the fresh parfait in front. */
-function HeroArt() {
-  const shadow = "h-auto drop-shadow-[0_10px_10px_rgba(94,26,65,0.14)]";
-  return (
-    <div aria-hidden="true" className="relative hidden aspect-[1.36] w-full min-[721px]:block">
-      <Image
-        src="/products/cut/hero-granola.webp"
-        alt=""
-        width={366}
-        height={450}
-        sizes="(max-width: 900px) 10vw, 132px"
-        className={`absolute bottom-[5%] left-[3%] w-[33%] -rotate-[5deg] ${shadow}`}
-      />
-      <Image
-        src="/products/cut/hero-yogurt.webp"
-        alt=""
-        width={268}
-        height={364}
-        sizes="(max-width: 900px) 10vw, 120px"
-        className={`absolute right-[4%] bottom-[5%] w-[30%] rotate-[5deg] ${shadow}`}
-      />
-      <Image
-        src="/products/cut/hero-parfait.webp"
-        alt=""
-        width={592}
-        height={790}
-        sizes="(max-width: 1100px) 18vw, 195px"
-        preload
-        className={`absolute bottom-0 left-[26%] w-[48%] ${shadow}`}
-      />
-    </div>
   );
 }
 
@@ -303,10 +279,12 @@ const LAYOUTS: Record<number, string[]> = {
 function Art({
   names,
   plate = false,
+  priority = false,
   className = "",
 }: {
   names: CutName[];
   plate?: boolean;
+  priority?: boolean;
   className?: string;
 }) {
   const spots = LAYOUTS[names.length] ?? LAYOUTS[3];
@@ -322,6 +300,7 @@ function Art({
             alt=""
             fill
             sizes="200px"
+            priority={priority && i === names.length - 1}
             className="object-contain object-bottom drop-shadow-[0_12px_14px_rgba(94,26,65,0.18)]"
           />
         </div>
