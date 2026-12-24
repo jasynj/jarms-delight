@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 /*
  * Product cut-outs (transparent background) for the banners and tiles.
  * Sizes are the real pixel sizes, so next/image can reserve the space and the
- * page doesn't jump while they load. Each is 19 to 42 KB.
+ * page doesn't jump while they load.
  */
 const CUT = {
   parfait: { src: "/products/cut/parfait.webp", w: 323, h: 484 },
@@ -50,8 +50,7 @@ export default function HomePage() {
             title="Greek yogurt, parfaits and granola, made fresh"
             text="Order online, choose your delivery day and pay securely. We deliver across Lagos."
             cta={{ href: "/menu", label: "Order now" }}
-            art={["granola", "yogurt", "parfait"]}
-            priority
+            art="hero"
           />
           <Slide
             tone="gold"
@@ -227,15 +226,13 @@ function Slide({
   text,
   cta,
   art,
-  priority = false,
 }: {
   tone: keyof typeof TONES;
   eyebrow: string;
   title: string;
   text: string;
   cta: { href: string; label: string };
-  art: CutName[];
-  priority?: boolean;
+  art: CutName[] | "hero";
 }) {
   const t = TONES[tone];
   return (
@@ -250,8 +247,46 @@ function Slide({
           {cta.label}
         </Link>
       </div>
-      <Art names={art} plate={tone === "plum"} priority={priority} className="hidden h-[290px] min-[721px]:block" />
+      {art === "hero" ? (
+        <HeroArt />
+      ) : (
+        <Art names={art} plate={tone === "plum"} className="hidden h-[290px] min-[721px]:block" />
+      )}
     </article>
+  );
+}
+
+/** The three products share a baseline, with the fresh parfait in front. */
+function HeroArt() {
+  const shadow = "h-auto drop-shadow-[0_10px_10px_rgba(94,26,65,0.14)]";
+  return (
+    <div aria-hidden="true" className="relative hidden aspect-[1.36] w-full min-[721px]:block">
+      <Image
+        src="/products/cut/hero-granola.webp"
+        alt=""
+        width={366}
+        height={450}
+        sizes="(max-width: 900px) 10vw, 132px"
+        className={`absolute bottom-[5%] left-[3%] w-[33%] -rotate-[5deg] ${shadow}`}
+      />
+      <Image
+        src="/products/cut/hero-yogurt.webp"
+        alt=""
+        width={268}
+        height={364}
+        sizes="(max-width: 900px) 10vw, 120px"
+        className={`absolute right-[4%] bottom-[5%] w-[30%] rotate-[5deg] ${shadow}`}
+      />
+      <Image
+        src="/products/cut/hero-parfait.webp"
+        alt=""
+        width={592}
+        height={790}
+        sizes="(max-width: 1100px) 18vw, 195px"
+        preload
+        className={`absolute bottom-0 left-[26%] w-[48%] ${shadow}`}
+      />
+    </div>
   );
 }
 
@@ -268,12 +303,10 @@ const LAYOUTS: Record<number, string[]> = {
 function Art({
   names,
   plate = false,
-  priority = false,
   className = "",
 }: {
   names: CutName[];
   plate?: boolean;
-  priority?: boolean;
   className?: string;
 }) {
   const spots = LAYOUTS[names.length] ?? LAYOUTS[3];
@@ -289,7 +322,6 @@ function Art({
             alt=""
             fill
             sizes="200px"
-            priority={priority && i === names.length - 1}
             className="object-contain object-bottom drop-shadow-[0_12px_14px_rgba(94,26,65,0.18)]"
           />
         </div>
