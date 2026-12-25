@@ -24,7 +24,8 @@ import { whatsappLink } from "@/lib/contact";
 const NOT_LISTED = "not-listed";
 const DETAILS_KEY = "jarms-checkout-details";
 // The form asks for first and last name; they are joined into one `name` for the server.
-// placeLabel is only for showing the picked place again; the server ignores it.
+// placeLabel: the start of the picked address (street or place name). While it is
+// still in the typed address the pick stays linked. Browser only; the server ignores it.
 type FormDetails = Omit<CheckoutDetails, "name"> & { firstName: string; lastName: string; placeLabel: string };
 type FieldId = keyof FormDetails;
 type FormError = { message: string; field?: FieldId };
@@ -628,28 +629,22 @@ export function CheckoutForm({
               </>
             ) : (
               <>
-            {addressSearch && (
-              <AddressSearch
-                picked={details.placeId ? { placeId: details.placeId, formattedAddress: details.placeLabel } : null}
-                onPick={(p) =>
-                  setDetails((d) => ({
-                    ...d,
-                    placeId: p.placeId,
-                    placeLabel: p.formattedAddress,
-                    // Fill the address line if it's empty; they can add a house number.
-                    address: d.address.trim() ? d.address : p.formattedAddress,
-                  }))
-                }
-                onClear={() => setDetails((d) => ({ ...d, placeId: "", placeLabel: "" }))}
-              />
-            )}
             <Field
               id="address"
               label="Delivery address"
-              hint={addressSearch ? "House number, street and area. Type it if the search can't find it." : undefined}
+              hint={addressSearch ? "Start typing, then pick it from the list. Not there? Type it in full." : "House number, street and area."}
               error={formError}
             >
-              <textarea id="co-address" autoComplete="street-address" rows={2} value={details.address} onChange={(e) => set("address", e.target.value)} className={`${inputCls} h-auto py-3`} />
+              <AddressSearch
+                inputId="co-address"
+                value={details.address}
+                onChange={(text) => set("address", text)}
+                linked={details.placeId ? { placeId: details.placeId, anchor: details.placeLabel } : null}
+                onPick={(address, p) => setDetails((d) => ({ ...d, address, placeId: p.placeId, placeLabel: p.anchor }))}
+                onUnlink={() => setDetails((d) => ({ ...d, placeId: "", placeLabel: "" }))}
+                searchOn={addressSearch}
+                inputClassName={inputCls}
+              />
             </Field>
         <div className="grid grid-cols-2 gap-x-3 min-[481px]:gap-x-4">
         <Field id="areaId" label="Area" error={formError}>
