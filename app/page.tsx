@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { GranolaStory } from "@/components/granola-story";
 import { BannerCarousel } from "@/components/home/banner-carousel";
 import { ReviewCarousel } from "@/components/home/review-carousel";
 import { ProductCard } from "@/components/product-card";
@@ -111,8 +110,6 @@ export default function HomePage() {
             <BestSellers />
           </Suspense>
         </Section>
-
-        <GranolaStory />
 
         <Section title="How to get your order" subtitle="Delivery, pickup and catering">
           <div className="grid grid-cols-1 gap-3.5 pt-4 min-[481px]:grid-cols-2 min-[1001px]:grid-cols-4">
