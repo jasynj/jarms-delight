@@ -21,7 +21,6 @@ type Card = {
   photo: Photo;
   /** Order of the blocks, as on the post. The photo stretches to fill any spare height. */
   layout: "title-text-photo" | "title-photo-text" | "photo-title-text";
-  swipeHint?: boolean;
   chips?: { label: string; items: string[] };
   cta?: { href: string; lines: [string, string] };
 };
@@ -41,7 +40,6 @@ export const GRANOLA_STORY: Card[] = [
     text: "Your mornings deserve something more delightful.",
     photo: PHOTOS.stack,
     layout: "title-text-photo",
-    swipeHint: true,
   },
   {
     tone: "white",
@@ -130,14 +128,6 @@ function StoryCard({ card, n, count }: { card: Card; n: number; count: number })
     >
       <div aria-hidden="true" style={{ paddingBottom: `${(card.photo.h / card.photo.w) * 100}%` }} />
       <Image src={card.photo.src} alt={card.photo.alt} fill sizes={PHOTO_SIZES} className={card.photo.whole ? "bg-white object-contain p-2" : "object-cover"} />
-      {card.swipeHint && (
-        <span
-          aria-hidden="true"
-          className="absolute bottom-4 right-4 rounded-full bg-white px-4 py-1.5 text-[15px] font-bold text-[#CE3478] shadow-[0_4px_12px_rgba(0,0,0,0.15)]"
-        >
-          Swipe ›
-        </span>
-      )}
     </div>
   );
 
