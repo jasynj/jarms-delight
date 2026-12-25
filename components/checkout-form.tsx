@@ -599,7 +599,7 @@ export function CheckoutForm({
                       id="co-pickupDate"
                       value={pickupDate}
                       onChange={(e) => set("pickupDate", e.target.value)}
-                      className={inputCls}
+                      className={`${inputCls} select-arrow`}
                     >
                       {placeDates.map((d) => (
                         <option key={d} value={d}>
@@ -648,7 +648,7 @@ export function CheckoutForm({
             </Field>
         <div className="grid grid-cols-2 gap-x-3 min-[481px]:gap-x-4">
         <Field id="areaId" label="Area" error={formError}>
-          <select id="co-areaId" value={details.areaId} onChange={(e) => set("areaId", e.target.value)} className={inputCls}>
+          <select id="co-areaId" value={details.areaId} onChange={(e) => set("areaId", e.target.value)} className={`${inputCls} select-arrow`}>
             <option value="">Choose your area</option>
             {zones.map(([zone, list]) => (
               <optgroup key={zone} label={list[0].feeKobo === null ? `${zone}: price on WhatsApp` : `${zone}: ${formatNaira(list[0].feeKobo)} delivery`}>
@@ -667,7 +667,7 @@ export function CheckoutForm({
             <label htmlFor="co-state" className="mb-1.5 block font-semibold">
               State
             </label>
-            <select id="co-state" defaultValue="Lagos" className={`${inputCls} bg-[#f1ece9]! text-muted`}>
+            <select id="co-state" defaultValue="Lagos" className={`${inputCls} select-arrow bg-[#f1ece9]! text-muted`}>
               <option value="Lagos">Lagos</option>
             </select>
           </div>
@@ -694,7 +694,7 @@ export function CheckoutForm({
               {when === "scheduled" && (
                 <div className="mt-2">
                   <label htmlFor="co-date" className="sr-only">Delivery day</label>
-                  <select id="co-date" value={date} onChange={(e) => set("date", e.target.value)} className={inputCls}>
+                  <select id="co-date" value={date} onChange={(e) => set("date", e.target.value)} className={`${inputCls} select-arrow`}>
                     {dates.map((d) => (
                       <option key={d} value={d}>
                         {formatDate(d)}
