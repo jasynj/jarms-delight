@@ -249,13 +249,12 @@ function Slide({
       </div>
       {art === "display" ? (
         <Image
-          src="/products/cut/yogurt-display.webp"
+          src="/products/cut/greek-yogurt-display.webp"
           alt="Jarms Delight Greek yogurt and granola with honey, nuts and fresh berries"
           width={1010}
           height={580}
-          sizes="(max-width: 720px) 0px, (max-width: 1100px) 42vw, 438px"
-          preload
-          className="hidden h-[290px] w-full scale-105 object-contain drop-shadow-[0_12px_12px_rgba(94,26,65,0.16)] min-[721px]:block"
+          unoptimized
+          className="hidden h-[290px] w-[105%] max-w-none justify-self-center object-contain drop-shadow-[0_12px_12px_rgba(94,26,65,0.16)] min-[721px]:block"
         />
       ) : art === "events" ? (
         <Image
