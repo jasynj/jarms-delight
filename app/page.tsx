@@ -29,10 +29,11 @@ const CUT = {
 } as const;
 type CutName = keyof typeof CUT;
 
-const CATEGORY_BLURB: Record<string, { cut: CutName; text: string }> = {
+// `photo` is a full picture with its own background: it fills the tile instead of the cut-out.
+const CATEGORY_BLURB: Record<string, { cut: CutName; photo?: string; text: string }> = {
   parfait: { cut: "parfait", text: "Yogurt, granola and fresh fruit" },
-  yogurt: { cut: "yogurt", text: "Thick, creamy Greek yogurt" },
-  granola: { cut: "granola", text: "Crunchy oats, nuts and honey" },
+  yogurt: { cut: "yogurt", photo: "/products/yogurt-tub.webp", text: "Thick, creamy Greek yogurt" },
+  granola: { cut: "granola", photo: "/products/granola-pedestal.webp", text: "Crunchy oats, nuts and honey" },
   bread: { cut: "bread", text: "Soft, fresh family loaves" },
 };
 
@@ -84,11 +85,11 @@ export default function HomePage() {
                 >
                   <div className="relative h-[120px] min-[481px]:h-[170px]">
                     <Image
-                      src={img.src}
+                      src={b.photo ?? img.src}
                       alt=""
                       fill
                       sizes="(max-width: 720px) 45vw, 250px"
-                      className="object-contain p-2 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none"
+                      className={`${b.photo ? "object-cover" : "object-contain p-2"} transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none`}
                     />
                   </div>
                   <div className="px-3.5 pb-3.5 pt-2.5">

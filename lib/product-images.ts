@@ -5,19 +5,27 @@
  */
 const fallbackByCategory: Record<string, string> = {
   parfait: "/products/parfait.webp",
-  yogurt: "/products/yogurt-tub.webp",
+  yogurt: "/products/yogurt.webp",
   granola: "/products/granola.webp",
   bread: "/products/bread.webp",
 };
 
-export function productImage(p: { imageUrl: string | null; category: string }) {
-  return p.imageUrl ?? fallbackByCategory[p.category] ?? null;
+/** Sizes with their own photo, by slug (slugs are stored and never change). */
+const fallbackBySlug: Record<string, string> = {
+  "greek-yoghurt-paint-bucket": "/products/yogurt-tub.webp",
+  "granola-250-g": "/products/granola-pedestal.webp",
+};
+
+export function productImage(p: { imageUrl: string | null; category: string; slug?: string | null }) {
+  return p.imageUrl ?? fallbackBySlug[p.slug ?? ""] ?? fallbackByCategory[p.category] ?? null;
 }
 
+const fullBackground = new Set(Object.values(fallbackBySlug));
+
 /**
- * The yoghurt photo has a full background (wall and table), so it fills its
- * frame. The other photos sit on plain cream and are shown whole.
+ * Photos with the default background (ribbed wall and table) fill their frame.
+ * The older photos sit on plain cream and are shown whole.
  */
 export function productImageFit(src: string) {
-  return src === fallbackByCategory.yogurt ? "object-cover" : "object-contain";
+  return fullBackground.has(src) ? "object-cover" : "object-contain";
 }
