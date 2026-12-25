@@ -7,7 +7,7 @@ import { Toast } from "@/components/toast";
 import { MAX_QTY } from "@/lib/cart-store";
 import { formatNaira } from "@/lib/money";
 import type { PricedLine } from "@/lib/pricing";
-import { productImage } from "@/lib/product-images";
+import { productImage, productImageFit } from "@/lib/product-images";
 import { changeLineQty, removeLine } from "@/lib/use-cart";
 import { usePricedCart } from "@/lib/use-priced-cart";
 
@@ -112,7 +112,7 @@ function CartRow({ line, qty }: { line: PricedLine; qty: number }) {
   return (
     <li className={`flex gap-3 py-4 ${line.problem ? "opacity-60 grayscale" : ""}`}>
       <div className="relative size-[72px] flex-none overflow-hidden rounded-xl bg-offwhite">
-        {image && <Image src={image} alt="" fill sizes="72px" className="object-contain" />}
+        {image && <Image src={image} alt="" fill sizes="72px" className={productImageFit(image)} />}
       </div>
 
       <div className="min-w-0 flex-1">

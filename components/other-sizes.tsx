@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Listing } from "@/lib/menu";
 import { formatNaira } from "@/lib/money";
-import { productImage } from "@/lib/product-images";
+import { productImage, productImageFit } from "@/lib/product-images";
 
 /**
  * "Other sizes" on the product page: small cards that LINK to each size's own
@@ -35,7 +35,7 @@ export function OtherSizes({ listings }: { listings: Listing[] }) {
                     alt=""
                     fill
                     sizes="(min-width: 1001px) 170px, (min-width: 769px) 25vw, (min-width: 481px) 33vw, 50vw"
-                    className="object-contain transition-transform duration-350 ease-out group-hover:scale-112 motion-reduce:transition-none"
+                    className={`${productImageFit(image)} transition-transform duration-350 ease-out group-hover:scale-112 motion-reduce:transition-none`}
                   />
                 )}
               </div>

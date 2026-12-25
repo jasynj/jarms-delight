@@ -8,7 +8,7 @@ import { OtherSizes } from "@/components/other-sizes";
 import { getListing, getMenu, getToppings } from "@/lib/menu";
 import { CATEGORY_TABS } from "@/lib/menu-config";
 import { formatNaira } from "@/lib/money";
-import { productImage } from "@/lib/product-images";
+import { productImage, productImageFit } from "@/lib/product-images";
 import { productInfo } from "@/lib/product-info";
 
 /**
@@ -83,7 +83,7 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
               fill
               priority
               sizes="(min-width: 1101px) 526px, (min-width: 769px) 48vw, 100vw"
-              className="object-contain"
+              className={productImageFit(image)}
             />
           )}
           {soldOut && (

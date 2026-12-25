@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Listing } from "@/lib/menu";
 import { formatNaira } from "@/lib/money";
-import { productImage } from "@/lib/product-images";
+import { productImage, productImageFit } from "@/lib/product-images";
 import { changePlainQty, usePlainQty } from "@/lib/use-cart";
 
 /**
@@ -44,7 +44,7 @@ export function ProductCard({
             alt={listing.name}
             fill
             sizes="(min-width: 1001px) 260px, (min-width: 721px) 33vw, 50vw"
-            className="object-contain transition-transform duration-350 ease-out group-hover:scale-112 motion-reduce:transition-none"
+            className={`${productImageFit(image)} transition-transform duration-350 ease-out group-hover:scale-112 motion-reduce:transition-none`}
           />
         ) : (
           <span className="text-[13px] text-muted">Photo coming soon</span>
