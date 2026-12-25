@@ -11,7 +11,8 @@ import { GranolaStoryCarousel } from "@/components/granola-story-carousel";
  */
 
 type TitlePart = { text: string; pink?: boolean };
-type Photo = { src: string; w: number; h: number; alt: string };
+// `whole` shows all of the photo on white instead of cropping it to fill the frame.
+type Photo = { src: string; w: number; h: number; alt: string; whole?: boolean };
 type Card = {
   tone: "pink" | "white" | "deep";
   pill?: string;
@@ -26,10 +27,11 @@ type Card = {
 };
 
 const PHOTOS = {
-  boxes: { src: "/products/granola-story/granola-boxes.webp", w: 1058, h: 802, alt: "Two boxes of Jarms Delight granola" },
-  fibre: { src: "/products/granola-story/parfait-fibre.webp", w: 1058, h: 561, alt: "Granola, almonds and fruit in a parfait cup" },
-  closeup: { src: "/products/granola-story/parfait-closeup.webp", w: 1058, h: 600, alt: "Close-up of oats, almonds and dried fruit" },
-  cup: { src: "/products/granola-story/parfait-cup.webp", w: 1058, h: 455, alt: "A parfait cup topped with granola and fresh fruit" },
+  stack: { src: "/products/granola-story/boxes-stack.webp", w: 1100, h: 1214, alt: "Six boxes of Jarms Delight granola stacked in a pyramid", whole: true },
+  oats: { src: "/products/granola-story/oats-close.webp", w: 835, h: 805, alt: "Granola up close: rolled oats, almonds, raisins and coconut" },
+  ingredients: { src: "/products/granola-story/box-ingredients.webp", w: 770, h: 730, alt: "The ingredients list on a Jarms Delight granola box" },
+  parfaits: { src: "/products/granola-story/parfait-cups.webp", w: 1100, h: 1181, alt: "Parfait cups topped with granola, cashews and fresh fruit" },
+  twoBoxes: { src: "/products/granola-story/two-boxes.webp", w: 1020, h: 930, alt: "Two sizes of Jarms Delight granola boxes" },
 } satisfies Record<string, Photo>;
 
 export const GRANOLA_STORY: Card[] = [
@@ -37,7 +39,7 @@ export const GRANOLA_STORY: Card[] = [
     tone: "pink",
     title: [{ text: "5 reasons to add " }, { text: "granola", pink: true }, { text: " to your breakfast" }],
     text: "Your mornings deserve something more delightful.",
-    photo: PHOTOS.boxes,
+    photo: PHOTOS.stack,
     layout: "title-text-photo",
     swipeHint: true,
   },
@@ -46,7 +48,7 @@ export const GRANOLA_STORY: Card[] = [
     pill: "Reason 1",
     title: [{ text: "It brings " }, { text: "fibre", pink: true }, { text: " to your breakfast" }],
     text: "Oats contain dietary fibre, which helps support normal digestion.",
-    photo: PHOTOS.fibre,
+    photo: PHOTOS.oats,
     layout: "title-photo-text",
   },
   {
@@ -54,7 +56,7 @@ export const GRANOLA_STORY: Card[] = [
     pill: "Reasons 2 and 3",
     title: [{ text: "More than just " }, { text: "crunch", pink: true }],
     text: "Oats, almonds, cashews and dried fruits bring together different nutrients, flavours and textures.",
-    photo: PHOTOS.closeup,
+    photo: PHOTOS.ingredients,
     layout: "title-photo-text",
     chips: {
       label: "What's inside the box",
@@ -66,7 +68,7 @@ export const GRANOLA_STORY: Card[] = [
     pill: "Reason 4",
     title: [{ text: "So many ways to enjoy it" }],
     text: "Enjoy your granola with yoghurt, milk or fresh fruits for a breakfast you can make your own.",
-    photo: PHOTOS.cup,
+    photo: PHOTOS.parfaits,
     layout: "photo-title-text",
   },
   {
@@ -74,7 +76,7 @@ export const GRANOLA_STORY: Card[] = [
     pill: "Reason 5",
     title: [{ text: "Make your breakfast " }, { text: "more delightful!", pink: true }],
     text: "Enjoy the goodness of oats, nuts and fruits with Jarms Delight Granola.",
-    photo: PHOTOS.boxes,
+    photo: PHOTOS.twoBoxes,
     layout: "title-text-photo",
     cta: { href: "/menu#granola", lines: ["Ready to try it?", "Order granola"] },
   },
@@ -120,12 +122,14 @@ function StoryCard({ card, n, count }: { card: Card; n: number; count: number })
   const photoFirst = card.layout === "photo-title-text";
   // The frame starts at the photo's own shape and grows when the card has
   // spare height (all cards in the row are as tall as the tallest one).
+  // A padded spacer sets that shape, not CSS aspect-ratio: Safari turns the
+  // frame's height into a width, which pushed photos out of their card.
   const photo = (
     <div
-      style={{ aspectRatio: `${card.photo.w} / ${card.photo.h}` }}
-      className={`relative min-h-[150px] flex-1 shrink-0 overflow-hidden rounded-3xl ${photoShadow} ${photoFirst ? "mb-6 mt-4" : "mt-5"}`}
+      className={`relative min-h-[150px] shrink-0 grow basis-auto overflow-hidden rounded-3xl ${photoShadow} ${photoFirst ? "mb-6 mt-4" : "mt-5"}`}
     >
-      <Image src={card.photo.src} alt={card.photo.alt} fill sizes={PHOTO_SIZES} className="object-cover" />
+      <div aria-hidden="true" style={{ paddingBottom: `${(card.photo.h / card.photo.w) * 100}%` }} />
+      <Image src={card.photo.src} alt={card.photo.alt} fill sizes={PHOTO_SIZES} className={card.photo.whole ? "bg-white object-contain p-2" : "object-cover"} />
       {card.swipeHint && (
         <span
           aria-hidden="true"
