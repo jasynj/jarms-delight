@@ -649,7 +649,7 @@ export function CheckoutForm({
         <div className="grid grid-cols-2 gap-x-3 min-[481px]:gap-x-4">
         <Field id="areaId" label="Area" error={formError}>
           <select id="co-areaId" value={details.areaId} onChange={(e) => set("areaId", e.target.value)} className={`${inputCls} select-arrow`}>
-            <option value="">Choose your area</option>
+            <option value="">Choose area</option>
             {zones.map(([zone, list]) => (
               <optgroup key={zone} label={list[0].feeKobo === null ? `${zone}: price on WhatsApp` : `${zone}: ${formatNaira(list[0].feeKobo)} delivery`}>
                 {list.map((a) => (
