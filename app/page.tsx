@@ -50,8 +50,7 @@ export default function HomePage() {
             title="Greek yogurt, parfaits and granola, made fresh"
             text="Order online, choose your delivery day and pay securely. We deliver across Lagos."
             cta={{ href: "/menu", label: "Order now" }}
-            art={["granola", "yogurt", "parfait"]}
-            priority
+            art="display"
           />
           <Slide
             tone="gold"
@@ -227,15 +226,13 @@ function Slide({
   text,
   cta,
   art,
-  priority = false,
 }: {
   tone: keyof typeof TONES;
   eyebrow: string;
   title: string;
   text: string;
   cta: { href: string; label: string };
-  art: CutName[] | "events";
-  priority?: boolean;
+  art: CutName[] | "display" | "events";
 }) {
   const t = TONES[tone];
   return (
@@ -250,7 +247,17 @@ function Slide({
           {cta.label}
         </Link>
       </div>
-      {art === "events" ? (
+      {art === "display" ? (
+        <Image
+          src="/products/cut/yogurt-display.webp"
+          alt="Jarms Delight Greek yogurt and granola with honey, nuts and fresh berries"
+          width={1010}
+          height={580}
+          sizes="(max-width: 720px) 0px, (max-width: 1100px) 42vw, 438px"
+          preload
+          className="hidden h-[290px] w-full scale-105 object-contain drop-shadow-[0_12px_12px_rgba(94,26,65,0.16)] min-[721px]:block"
+        />
+      ) : art === "events" ? (
         <Image
           src="/products/cut/events-parfaits.webp"
           alt="Four Jarms Delight parfait cups topped with fresh fruit and granola"
@@ -260,7 +267,7 @@ function Slide({
           className="hidden h-[290px] w-full scale-110 object-contain drop-shadow-[0_12px_12px_rgba(45,5,28,0.28)] min-[721px]:block"
         />
       ) : (
-        <Art names={art} priority={priority} className="hidden h-[290px] min-[721px]:block" />
+        <Art names={art} className="hidden h-[290px] min-[721px]:block" />
       )}
     </article>
   );
@@ -279,12 +286,10 @@ const LAYOUTS: Record<number, string[]> = {
 function Art({
   names,
   plate = false,
-  priority = false,
   className = "",
 }: {
   names: CutName[];
   plate?: boolean;
-  priority?: boolean;
   className?: string;
 }) {
   const spots = LAYOUTS[names.length] ?? LAYOUTS[3];
@@ -300,7 +305,6 @@ function Art({
             alt=""
             fill
             sizes="200px"
-            priority={priority && i === names.length - 1}
             className="object-contain object-bottom drop-shadow-[0_12px_14px_rgba(94,26,65,0.18)]"
           />
         </div>
