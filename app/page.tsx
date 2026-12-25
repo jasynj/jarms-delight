@@ -164,7 +164,15 @@ export default function HomePage() {
               Tell us the date, the number of guests and what you&apos;d like.
             </small>
           </div>
-          <Art names={["parfait", "granola", "parfait"]} plate className="order-first h-[200px] min-[769px]:order-none min-[769px]:h-[260px]" />
+          {/* The file has a soft glow around the ring, so the negative margins let it spill into the padding. */}
+          <Image
+            src="/brand/led-sign.webp"
+            alt="Jarms Delight sign with phone numbers, @jarmsdelight and email address"
+            width={800}
+            height={806}
+            sizes="(max-width: 768px) 260px, 340px"
+            className="order-first -my-4 mx-auto h-[260px] w-auto min-[769px]:order-none min-[769px]:-my-8 min-[769px]:h-[340px]"
+          />
         </section>
 
         <ReviewCarousel />
@@ -285,19 +293,14 @@ const LAYOUTS: Record<number, string[]> = {
 
 function Art({
   names,
-  plate = false,
   className = "",
 }: {
   names: CutName[];
-  plate?: boolean;
   className?: string;
 }) {
   const spots = LAYOUTS[names.length] ?? LAYOUTS[3];
   return (
     <div aria-hidden="true" className={`relative ${className}`}>
-      {plate && (
-        <span className="absolute left-1/2 top-1/2 aspect-square h-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle_at_50%_40%,#fff_0%,#fde6f2_70%)]" />
-      )}
       {names.map((n, i) => (
         <div key={i} className={`absolute ${spots[i]}`}>
           <Image
