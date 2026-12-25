@@ -59,7 +59,7 @@ export default function HomePage() {
             title="Soft family loaves from our kitchen"
             text="Add a loaf to any order. Delivered with the rest of your order on the day you choose."
             cta={{ href: "/menu#bread", label: "See the bread" }}
-            art={["bread", "yogurt"]}
+            art="bread"
           />
           <Slide
             tone="plum"
@@ -241,7 +241,7 @@ function Slide({
   title: string;
   text: string;
   cta: { href: string; label: string };
-  art: CutName[] | "display" | "events";
+  art: "display" | "bread" | "events";
 }) {
   const t = TONES[tone];
   return (
@@ -265,7 +265,16 @@ function Slide({
           unoptimized
           className="hidden h-[290px] w-[105%] max-w-none justify-self-center object-contain drop-shadow-[0_12px_12px_rgba(94,26,65,0.16)] min-[721px]:block"
         />
-      ) : art === "events" ? (
+      ) : art === "bread" ? (
+        <Image
+          src="/products/cut/bread-display.webp"
+          alt="A Jarms Delight Super Bread loaf with bread slices, butter and wheat"
+          width={1073}
+          height={1040}
+          unoptimized
+          className="hidden h-[290px] w-full scale-110 object-contain min-[721px]:block"
+        />
+      ) : (
         <Image
           src="/products/cut/parfaits-on-stand.webp"
           alt="Four Jarms Delight parfait cups topped with fresh fruit and granola"
@@ -274,45 +283,8 @@ function Slide({
           unoptimized
           className="hidden h-[290px] w-full scale-110 object-contain drop-shadow-[0_12px_12px_rgba(45,5,28,0.28)] min-[721px]:block"
         />
-      ) : (
-        <Art names={art} className="hidden h-[290px] min-[721px]:block" />
       )}
     </article>
-  );
-}
-
-/** Two or three cut-outs overlapping like a small shop display. */
-const LAYOUTS: Record<number, string[]> = {
-  2: ["left-[8%] top-[6%] h-[92%] w-[44%] -rotate-[4deg]", "left-[46%] top-[16%] h-[80%] w-[40%] rotate-[6deg]"],
-  3: [
-    "left-[4%] top-[20%] h-[72%] w-[32%] -rotate-[6deg]",
-    "right-[4%] top-[20%] h-[72%] w-[32%] rotate-[6deg]",
-    "left-[30%] top-[2%] h-[94%] w-[40%]",
-  ],
-};
-
-function Art({
-  names,
-  className = "",
-}: {
-  names: CutName[];
-  className?: string;
-}) {
-  const spots = LAYOUTS[names.length] ?? LAYOUTS[3];
-  return (
-    <div aria-hidden="true" className={`relative ${className}`}>
-      {names.map((n, i) => (
-        <div key={i} className={`absolute ${spots[i]}`}>
-          <Image
-            src={CUT[n].src}
-            alt=""
-            fill
-            sizes="200px"
-            className="object-contain object-bottom drop-shadow-[0_12px_14px_rgba(94,26,65,0.18)]"
-          />
-        </div>
-      ))}
-    </div>
   );
 }
 
