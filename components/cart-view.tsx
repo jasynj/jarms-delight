@@ -2,13 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Toast } from "@/components/toast";
 import { MAX_QTY } from "@/lib/cart-store";
 import { formatNaira } from "@/lib/money";
 import type { PricedLine } from "@/lib/pricing";
 import { productImage, productImageFit } from "@/lib/product-images";
-import { changeLineQty, removeLine } from "@/lib/use-cart";
+import { removeLineWithUndo } from "@/lib/cart-toast";
+import { changeLineQty } from "@/lib/use-cart";
 import { usePricedCart } from "@/lib/use-priced-cart";
 
 /**
@@ -105,12 +106,101 @@ export function CartView() {
   );
 }
 
+const LEAVE_MS = 220; // matches duration-[220ms] below
+const SWIPE_TO_REMOVE = 110; // px
+
+/**
+ * One line of the cart. Remove, "−" at 1, and swiping left on a phone all do
+ * the same thing: the row folds away, then a message offers Undo. The Remove
+ * button always stays, because a swipe can't be seen (or done with a keyboard).
+ */
 function CartRow({ line, qty }: { line: PricedLine; qty: number }) {
   const image = line.category ? productImage(line) : null;
   const title = `${line.name} ${line.label}`.trim();
 
+  const [leaving, setLeaving] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
+
+  function remove() {
+    if (leaving) return;
+    setLeaving(true);
+    setTimeout(() => removeLineWithUndo(line.key, title), LEAVE_MS);
+  }
+
+  function slide(px: number, animate: boolean) {
+    if (!row.current) return;
+    row.current.style.transition = animate ? "translate 0.2s ease-out" : "none";
+    row.current.style.translate = px ? `${px}px` : "";
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const s = swipe.current;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    // Wait for a clear sideways move, so scrolling and tapping still work.
+    if (!s.on) {
+      if (dx > -10 || Math.abs(dx) < Math.abs(e.clientY - s.y)) return;
+      s.on = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    slide(Math.min(0, dx), false);
+  }
+
+  function onPointerEnd(e: React.PointerEvent<HTMLDivElement>) {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s?.on) return;
+    if (e.type === "pointerup" && s.x - e.clientX > SWIPE_TO_REMOVE) {
+      slide(-e.currentTarget.offsetWidth, true);
+      remove();
+    } else {
+      slide(0, true);
+    }
+  }
+
   return (
-    <li className={`flex gap-3 py-4 ${line.problem ? "opacity-60 grayscale" : ""}`}>
+    <li
+      className={`grid transition-[grid-template-rows,opacity] duration-[220ms] ease-out motion-reduce:transition-none ${
+        leaving ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]"
+      }`}
+    >
+      <div className="relative min-h-0 overflow-hidden bg-[#b00045]">
+        <span aria-hidden className="absolute inset-y-0 right-5 flex items-center text-sm font-bold text-white">
+          Remove
+        </span>
+        <div
+          ref={row}
+          onPointerDown={(e) => {
+            if (e.pointerType === "touch" && !leaving) swipe.current = { x: e.clientX, y: e.clientY, on: false };
+          }}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          className="relative touch-pan-y bg-white"
+        >
+          <CartRowContent line={line} qty={qty} title={title} image={image} onRemove={remove} />
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function CartRowContent({
+  line,
+  qty,
+  title,
+  image,
+  onRemove,
+}: {
+  line: PricedLine;
+  qty: number;
+  title: string;
+  image: string | null;
+  onRemove: () => void;
+}) {
+  return (
+    <div className={`flex gap-3 py-4 ${line.problem ? "opacity-60 grayscale" : ""}`}>
       <div className="relative size-[72px] flex-none overflow-hidden rounded-xl bg-offwhite">
         {image && <Image src={image} alt="" fill sizes="72px" className={productImageFit(image)} />}
       </div>
@@ -152,7 +242,7 @@ function CartRow({ line, qty }: { line: PricedLine; qty: number }) {
 
         <div className="mt-2.5 flex items-center justify-between">
           <div className="inline-flex items-center rounded-full border border-line">
-            <Step label={`One less ${title}`} onClick={() => changeLineQty(line.key, -1)}>
+            <Step label={`One less ${title}`} onClick={() => (qty === 1 ? onRemove() : changeLineQty(line.key, -1))}>
               −
             </Step>
             <b className="min-w-[28px] text-center" aria-live="polite">
@@ -164,14 +254,14 @@ function CartRow({ line, qty }: { line: PricedLine; qty: number }) {
           </div>
           <button
             type="button"
-            onClick={() => removeLine(line.key)}
+            onClick={onRemove}
             className="text-sm font-semibold text-muted underline hover:text-brand-dark"
           >
             Remove
           </button>
         </div>
       </div>
-    </li>
+    </div>
   );
 }
 

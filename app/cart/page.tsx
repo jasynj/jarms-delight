@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CartView } from "@/components/cart-view";
+import { PageFade } from "@/components/page-fade";
 
 export const metadata: Metadata = {
   title: "Your cart | Jarms Delight",
@@ -14,11 +15,13 @@ export const metadata: Metadata = {
  */
 export default function CartPage() {
   return (
-    <main className="flex-1">
-      <div className="mx-auto w-full max-w-[760px] px-3 py-section min-[481px]:px-4">
-        <h1 className="pb-4 text-[28px] font-bold leading-tight min-[481px]:text-[34px]">Your cart</h1>
-        <CartView />
-      </div>
-    </main>
+    <PageFade>
+      <main className="flex-1">
+        <div className="mx-auto w-full max-w-[760px] px-3 py-section min-[481px]:px-4">
+          <h1 className="pb-4 text-[28px] font-bold leading-tight min-[481px]:text-[34px]">Your cart</h1>
+          <CartView />
+        </div>
+      </main>
+    </PageFade>
   );
 }

@@ -40,7 +40,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="site-chrome sticky top-0 z-20 border-b border-line bg-white">
+      <header style={{ viewTransitionName: "site-header" }} className="site-chrome sticky top-0 z-20 border-b border-line bg-white">
         <div className="mx-auto flex h-16 w-full max-w-[1100px] items-center justify-between gap-2 px-3 min-[481px]:px-4 min-[769px]:h-20 min-[769px]:gap-6">
           <Link href="/" className="flex flex-none items-center gap-2 min-[481px]:gap-3">
             <Image

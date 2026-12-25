@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { orderAction } from "@/app/staff/actions";
+import { HoldButton } from "@/components/staff/hold-button";
 import { formatNaira } from "@/lib/money";
 import { canReject, canUndo, nextStep, refundDue as isRefundDue } from "@/lib/order-steps";
 
@@ -125,13 +126,15 @@ export function OrderActions({
             className="w-full rounded-[12px] border border-line px-3 py-2 text-base"
           />
           <p className="text-xs text-muted">The customer sees this. You will then need to refund them in Paystack.</p>
-          <button
+          <HoldButton
             disabled={pending}
-            onClick={() => run("reject", { reason })}
+            question="Reject this order?"
+            onConfirm={() => run("reject", { reason })}
             className={`${big} bg-[#b00045] text-white`}
+            fillClassName="bg-[#6e002b]"
           >
-            {pending ? "Saving..." : "Reject order"}
-          </button>
+            {pending ? "Saving..." : "Hold to reject order"}
+          </HoldButton>
           <button onClick={() => setPanel(null)} className="w-full py-2 text-sm text-muted">
             Cancel
           </button>
@@ -159,15 +162,15 @@ export function OrderActions({
       {status === "collected" && <p className="text-sm text-muted">Collected. Nothing more to do.</p>}
 
       {canUndo(status, paymentStatus, isOwner) && panel === null && (
-        <button
+        <HoldButton
           disabled={pending}
-          onClick={() => {
-            if (confirm("Undo the last step on this order?")) run("undo");
-          }}
-          className="w-full py-2 text-sm font-semibold text-muted underline"
+          question="Undo the last step on this order?"
+          onConfirm={() => run("undo")}
+          className="w-full rounded-full border border-line bg-white py-2.5 text-sm font-semibold text-muted disabled:opacity-60"
+          fillClassName="bg-flamingo"
         >
-          Undo last step (owner only)
-        </button>
+          Hold to undo last step (owner only)
+        </HoldButton>
       )}
     </div>
   );

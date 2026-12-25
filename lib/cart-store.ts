@@ -169,6 +169,12 @@ export function changeLineQty(key: string, delta: number) {
   );
 }
 
+/** Puts a removed line back where it was (Undo). If the same thing was added again meanwhile, they merge. */
+export function restoreLine(line: CartLine, index: number) {
+  load();
+  save(clean([...cart.slice(0, index), line, ...cart.slice(index)]));
+}
+
 export function removeLine(key: string) {
   load();
   save(cart.filter((l) => l.key !== key));
@@ -179,11 +185,13 @@ export function plainKey(variantId: string) {
   return lineKey(variantId, {}, "");
 }
 
-export function changePlainQty(variantId: string, delta: number) {
+/** Returns false if the cart is full. */
+export function changePlainQty(variantId: string, delta: number): boolean {
   load();
   const key = plainKey(variantId);
   if (cart.some((l) => l.key === key)) changeLineQty(key, delta);
-  else if (delta > 0) addLine(variantId, delta);
+  else if (delta > 0) return addLine(variantId, delta);
+  return true;
 }
 
 /** After checkout, or if the customer empties it. */

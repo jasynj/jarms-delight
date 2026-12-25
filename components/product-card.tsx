@@ -2,14 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { isPhone, useProductSheet } from "@/components/product-sheet";
+import { changePlainQtyWithMessage } from "@/lib/cart-toast";
 import type { Listing } from "@/lib/menu";
 import { formatNaira } from "@/lib/money";
 import { productImage, productImageFit } from "@/lib/product-images";
-import { changePlainQty, usePlainQty } from "@/lib/use-cart";
+import { usePlainQty } from "@/lib/use-cart";
 
 /**
  * One card = one product + size.
- * - Tapping the card opens that listing's product page.
+ * - Tapping the card opens that listing's product page. On phones it slides
+ *   up over the menu instead (product-sheet.tsx).
  * - "+" adds the plain version (no toppings, no note) to the cart and turns
  *   into a − qty + stepper. Toppings and notes are added on the product page.
  *
@@ -26,6 +29,7 @@ export function ProductCard({
   listing: Listing;
   showBestSellerTag: boolean;
 }) {
+  const openSheet = useProductSheet();
   const qty = usePlainQty(listing.variantId);
   const soldOut = !listing.isAvailable;
   const image = productImage(listing);
@@ -33,7 +37,7 @@ export function ProductCard({
 
   return (
     <article
-      className={`group relative flex flex-col overflow-hidden rounded-[14px] bg-white transition-shadow duration-200 hover:shadow-[0_10px_24px_rgba(94,26,65,0.22)] ${
+      className={`group relative isolate flex flex-col overflow-hidden rounded-[14px] bg-white transition-[box-shadow,scale] duration-200 has-[h3_a:active]:scale-[0.97] motion-reduce:transition-none hover:shadow-[0_10px_24px_rgba(94,26,65,0.22)] ${
         soldOut ? "opacity-60 grayscale" : ""
       }`}
     >
@@ -60,6 +64,12 @@ export function ProductCard({
         <h3 className="mt-1 text-[15px] font-semibold min-[481px]:text-base">
           <Link
             href={`/menu/${listing.slug}`}
+            onClick={(e) => {
+              // Only a plain tap on a phone; "open in new tab" and laptops use the link.
+              if (!openSheet || !isPhone() || e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
+              openSheet(listing);
+            }}
             className="outline-none after:absolute after:inset-0 after:rounded-[14px] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-brand"
           >
             {listing.name}
@@ -76,7 +86,7 @@ export function ProductCard({
             (qty === 0 ? (
               <button
                 type="button"
-                onClick={() => changePlainQty(listing.variantId, 1)}
+                onClick={() => changePlainQtyWithMessage(listing.variantId, 1, fullName)}
                 aria-label={`Add ${fullName} to cart`}
                 className="relative z-10 flex size-[34px] items-center justify-center rounded-full bg-white pb-0.5 text-[22px] leading-none text-black hover:bg-flamingo min-[481px]:size-9"
               >
@@ -84,13 +94,13 @@ export function ProductCard({
               </button>
             ) : (
               <div className="relative z-10 flex items-center gap-0.5 rounded-full bg-white p-0.5 text-ink">
-                <StepButton label={`Remove one ${fullName}`} onClick={() => changePlainQty(listing.variantId, -1)}>
+                <StepButton label={`Remove one ${fullName}`} onClick={() => changePlainQtyWithMessage(listing.variantId, -1, fullName)}>
                   −
                 </StepButton>
                 <b className="min-w-[18px] text-center text-[15px]" aria-live="polite">
                   {qty}
                 </b>
-                <StepButton label={`Add one more ${fullName}`} onClick={() => changePlainQty(listing.variantId, 1)}>
+                <StepButton label={`Add one more ${fullName}`} onClick={() => changePlainQtyWithMessage(listing.variantId, 1, fullName)}>
                   +
                 </StepButton>
               </div>

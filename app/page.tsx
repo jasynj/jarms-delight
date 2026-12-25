@@ -4,9 +4,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BannerCarousel } from "@/components/home/banner-carousel";
 import { ReviewCarousel } from "@/components/home/review-carousel";
+import { PageFade } from "@/components/page-fade";
 import { ProductCard } from "@/components/product-card";
+import { ProductSheetProvider } from "@/components/product-sheet";
 import { OPEN_HOURS_TEXT, whatsappLink } from "@/lib/contact";
-import { getMenu } from "@/lib/menu";
+import { getMenu, getToppings } from "@/lib/menu";
 import { CATEGORY_TABS } from "@/lib/menu-config";
 
 export const metadata: Metadata = {
@@ -41,163 +43,167 @@ const EVENTS_MESSAGE =
 
 export default function HomePage() {
   return (
-    <main className="flex-1">
-      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-section px-3 pb-section min-[481px]:px-4">
-        <BannerCarousel count={3}>
-          <Slide
-            tone="pink"
-            eyebrow="Made fresh in Lagos"
-            title="Greek yogurt, parfaits and granola, made fresh"
-            text="Order online, choose your delivery day and pay securely. We deliver across Lagos."
-            cta={{ href: "/menu", label: "Order now" }}
-            art="display"
-          />
-          <Slide
-            tone="gold"
-            eyebrow="Fresh bread"
-            title="Soft family loaves from our kitchen"
-            text="Add a loaf to any order. Delivered with the rest of your order on the day you choose."
-            cta={{ href: "/menu#bread", label: "See the bread" }}
-            art="bread"
-          />
-          <Slide
-            tone="plum"
-            eyebrow="Events and catering"
-            title="Parfait cups for your next event"
-            text="Birthdays, office meetings, church programmes and weddings. Tell us the date and the number of guests."
-            cta={{ href: "#events", label: "Plan your event" }}
-            art="events"
-          />
-        </BannerCarousel>
+    <PageFade>
+      <main className="flex-1">
+        <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-section px-3 pb-section min-[481px]:px-4">
+          <BannerCarousel count={3}>
+            <Slide
+              tone="pink"
+              eyebrow="Made fresh in Lagos"
+              title="Greek yogurt, parfaits and granola, made fresh"
+              text="Order online, choose your delivery day and pay securely. We deliver across Lagos."
+              cta={{ href: "/menu", label: "Order now" }}
+              art="display"
+            />
+            <Slide
+              tone="gold"
+              eyebrow="Fresh bread"
+              title="Soft family loaves from our kitchen"
+              text="Add a loaf to any order. Delivered with the rest of your order on the day you choose."
+              cta={{ href: "/menu#bread", label: "See the bread" }}
+              art="bread"
+            />
+            <Slide
+              tone="plum"
+              eyebrow="Events and catering"
+              title="Parfait cups for your next event"
+              text="Birthdays, office meetings, church programmes and weddings. Tell us the date and the number of guests."
+              cta={{ href: "#events", label: "Plan your event" }}
+              art="events"
+            />
+          </BannerCarousel>
 
-        <Section title="Shop by category" subtitle="Everything is made fresh in our Gbagada kitchen">
-          <div className="grid grid-cols-2 gap-2.5 pt-4 min-[481px]:gap-3.5 min-[721px]:grid-cols-4">
-            {CATEGORY_TABS.map((c) => {
-              const b = CATEGORY_BLURB[c.id];
-              if (!b) return null;
-              const img = CUT[b.cut];
-              return (
-                <Link
-                  key={c.id}
-                  href={`/menu#${c.id}`}
-                  className="group flex flex-col overflow-hidden rounded-[18px] bg-offwhite transition-shadow hover:shadow-[0_10px_24px_rgba(94,26,65,0.18)]"
-                >
-                  <div className="relative h-[120px] min-[481px]:h-[170px]">
-                    <Image
-                      src={b.photo ?? img.src}
-                      alt=""
-                      fill
-                      sizes="(max-width: 720px) 45vw, 250px"
-                      className={`${b.photo ? "object-cover" : "object-contain p-2"} transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none`}
-                    />
-                  </div>
-                  <div className="px-3.5 pb-3.5 pt-2.5">
-                    <b className="block text-[17px]">{c.label}</b>
-                    <span className="text-[13px] text-muted">{b.text}</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </Section>
+          <Section title="Shop by category" subtitle="Everything is made fresh in our Gbagada kitchen">
+            <div className="grid grid-cols-2 gap-2.5 pt-4 min-[481px]:gap-3.5 min-[721px]:grid-cols-4">
+              {CATEGORY_TABS.map((c) => {
+                const b = CATEGORY_BLURB[c.id];
+                if (!b) return null;
+                const img = CUT[b.cut];
+                return (
+                  <Link
+                    key={c.id}
+                    href={`/menu#${c.id}`}
+                    className="group flex flex-col overflow-hidden rounded-[18px] bg-offwhite transition-[box-shadow,scale] active:scale-[0.97] motion-reduce:transition-none hover:shadow-[0_10px_24px_rgba(94,26,65,0.18)]"
+                  >
+                    <div className="relative h-[120px] min-[481px]:h-[170px]">
+                      <Image
+                        src={b.photo ?? img.src}
+                        alt=""
+                        fill
+                        sizes="(max-width: 720px) 45vw, 250px"
+                        className={`${b.photo ? "object-cover" : "object-contain p-2"} transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none`}
+                      />
+                    </div>
+                    <div className="px-3.5 pb-3.5 pt-2.5">
+                      <b className="block text-[17px]">{c.label}</b>
+                      <span className="text-[13px] text-muted">{b.text}</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </Section>
 
-        <Section
-          title="Best sellers"
-          subtitle="The most commonly ordered items and dishes from this store"
-          action={{ href: "/menu", label: "See full menu →" }}
-        >
-          <Suspense fallback={<div className="h-60 animate-pulse rounded-[14px] bg-offwhite" />}>
-            <BestSellers />
-          </Suspense>
-        </Section>
+          <Section
+            title="Best sellers"
+            subtitle="The most commonly ordered items and dishes from this store"
+            action={{ href: "/menu", label: "See full menu →" }}
+          >
+            <Suspense fallback={<div className="h-60 animate-pulse rounded-[14px] bg-offwhite" />}>
+              <BestSellers />
+            </Suspense>
+          </Section>
 
-        <Section title="How to get your order" subtitle="Delivery, pickup and catering">
-          <div className="grid grid-cols-1 gap-3.5 pt-4 min-[481px]:grid-cols-2 min-[1001px]:grid-cols-4">
-            <Service icon={<TruckIcon />} title="Delivery across Lagos">
-              Choose your area and delivery day at checkout. The delivery fee depends on your area.
-            </Service>
-            <Service icon={<CalendarIcon />} title="Order ahead">
-              Order any time, even when we&apos;re closed. We deliver {OPEN_HOURS_TEXT.toLowerCase()}.
-            </Service>
-            <Service icon={<ChatIcon />} title="Free pickup">
-              Choose Pickup at checkout: Gbagada (Mon to Sat) or Dominion City, Ikeja (Sundays). Need to change your time?{" "}
-              <a href={whatsappLink("Hello Jarms Delight, I need to change my pickup.")} className="font-semibold text-brand-dark underline">
-                Message us
+          <Section title="How to get your order" subtitle="Delivery, pickup and catering">
+            <div className="grid grid-cols-1 gap-3.5 pt-4 min-[481px]:grid-cols-2 min-[1001px]:grid-cols-4">
+              <Service icon={<TruckIcon />} title="Delivery across Lagos">
+                Choose your area and delivery day at checkout. The delivery fee depends on your area.
+              </Service>
+              <Service icon={<CalendarIcon />} title="Order ahead">
+                Order any time, even when we&apos;re closed. We deliver {OPEN_HOURS_TEXT.toLowerCase()}.
+              </Service>
+              <Service icon={<ChatIcon />} title="Free pickup">
+                Choose Pickup at checkout: Gbagada (Mon to Sat) or Dominion City, Ikeja (Sundays). Need to change your time?{" "}
+                <a href={whatsappLink("Hello Jarms Delight, I need to change my pickup.")} className="font-semibold text-brand-dark underline">
+                  Message us
+                </a>
+                .
+              </Service>
+              <Service icon={<PartyIcon />} title="Events and catering">
+                Bulk parfaits, yogurt and granola for parties, offices and church events.
+              </Service>
+            </div>
+          </Section>
+
+          <section
+            id="events"
+            className="grid scroll-mt-24 grid-cols-1 items-center gap-6 overflow-hidden rounded-[18px] bg-gradient-to-br from-plum-light to-plum-deep px-[22px] py-7 text-white min-[481px]:rounded-3xl min-[769px]:grid-cols-[1.1fr_0.9fr] min-[769px]:px-12 min-[769px]:py-10"
+          >
+            <div>
+              <h2 className="text-[26px] font-bold leading-tight min-[769px]:text-[32px]">Catering for your event</h2>
+              <p className="mt-2.5 max-w-[48ch] text-pink-100">
+                We make parfait cups, yogurt and granola in bulk, packed and ready to serve.
+              </p>
+              <ul className="mt-4 grid grid-cols-1 gap-x-4 gap-y-2 text-[15px] min-[481px]:grid-cols-2">
+                {["Birthdays and parties", "Office meetings", "Church programmes", "Weddings and owambe"].map((t) => (
+                  <li key={t}>
+                    <span aria-hidden="true" className="mr-2 font-bold text-flamingo">
+                      ✓
+                    </span>
+                    {t}
+                  </li>
+                ))}
+              </ul>
+              <a
+                href={whatsappLink(EVENTS_MESSAGE)}
+                className="mt-6 inline-block rounded-full bg-white px-6 py-3 font-bold text-plum hover:bg-flamingo"
+              >
+                Chat with us on WhatsApp
               </a>
-              .
-            </Service>
-            <Service icon={<PartyIcon />} title="Events and catering">
-              Bulk parfaits, yogurt and granola for parties, offices and church events.
-            </Service>
-          </div>
-        </Section>
+              <small className="mt-2.5 block text-[13px] text-pink-100">
+                Tell us the date, the number of guests and what you&apos;d like.
+              </small>
+            </div>
+            {/* The file has a soft glow around the ring, so the negative margins let it spill into the padding. */}
+            <Image
+              src="/brand/led-sign.webp"
+              alt="Jarms Delight sign with phone numbers, @jarmsdelight and email address"
+              width={800}
+              height={806}
+              sizes="(max-width: 768px) 260px, 340px"
+              className="order-first -my-4 mx-auto h-[260px] w-auto min-[769px]:order-none min-[769px]:-my-8 min-[769px]:h-[340px]"
+            />
+          </section>
 
-        <section
-          id="events"
-          className="grid scroll-mt-24 grid-cols-1 items-center gap-6 overflow-hidden rounded-[18px] bg-gradient-to-br from-plum-light to-plum-deep px-[22px] py-7 text-white min-[481px]:rounded-3xl min-[769px]:grid-cols-[1.1fr_0.9fr] min-[769px]:px-12 min-[769px]:py-10"
-        >
-          <div>
-            <h2 className="text-[26px] font-bold leading-tight min-[769px]:text-[32px]">Catering for your event</h2>
-            <p className="mt-2.5 max-w-[48ch] text-pink-100">
-              We make parfait cups, yogurt and granola in bulk, packed and ready to serve.
-            </p>
-            <ul className="mt-4 grid grid-cols-1 gap-x-4 gap-y-2 text-[15px] min-[481px]:grid-cols-2">
-              {["Birthdays and parties", "Office meetings", "Church programmes", "Weddings and owambe"].map((t) => (
-                <li key={t}>
-                  <span aria-hidden="true" className="mr-2 font-bold text-flamingo">
-                    ✓
-                  </span>
-                  {t}
-                </li>
-              ))}
-            </ul>
-            <a
-              href={whatsappLink(EVENTS_MESSAGE)}
-              className="mt-6 inline-block rounded-full bg-white px-6 py-3 font-bold text-plum hover:bg-flamingo"
-            >
-              Chat with us on WhatsApp
-            </a>
-            <small className="mt-2.5 block text-[13px] text-pink-100">
-              Tell us the date, the number of guests and what you&apos;d like.
-            </small>
-          </div>
-          {/* The file has a soft glow around the ring, so the negative margins let it spill into the padding. */}
-          <Image
-            src="/brand/led-sign.webp"
-            alt="Jarms Delight sign with phone numbers, @jarmsdelight and email address"
-            width={800}
-            height={806}
-            sizes="(max-width: 768px) 260px, 340px"
-            className="order-first -my-4 mx-auto h-[260px] w-auto min-[769px]:order-none min-[769px]:-my-8 min-[769px]:h-[340px]"
-          />
-        </section>
+          <ReviewCarousel />
 
-        <ReviewCarousel />
-
-        <section className="flex flex-col items-start gap-5 rounded-[18px] bg-offwhite px-[18px] py-[22px] min-[481px]:flex-row min-[481px]:items-center min-[481px]:rounded-3xl min-[481px]:px-8 min-[481px]:py-7">
-          <Image src="/brand/logo-mark.webp" alt="" width={96} height={88} className="h-[72px] w-auto flex-none" />
-          <div>
-            <h2 className="text-xl font-bold">About Jarms Delight</h2>
-            <p className="mt-1.5 max-w-[60ch] text-muted">
-              A family kitchen in Gbagada making Greek yogurt, parfaits, granola and bread, and delivering across Lagos.
-            </p>
-          </div>
-        </section>
-      </div>
-    </main>
+          <section className="flex flex-col items-start gap-5 rounded-[18px] bg-offwhite px-[18px] py-[22px] min-[481px]:flex-row min-[481px]:items-center min-[481px]:rounded-3xl min-[481px]:px-8 min-[481px]:py-7">
+            <Image src="/brand/logo-mark.webp" alt="" width={96} height={88} className="h-[72px] w-auto flex-none" />
+            <div>
+              <h2 className="text-xl font-bold">About Jarms Delight</h2>
+              <p className="mt-1.5 max-w-[60ch] text-muted">
+                A family kitchen in Gbagada making Greek yogurt, parfaits, granola and bread, and delivering across Lagos.
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </PageFade>
   );
 }
 
 async function BestSellers() {
-  const listings = await getMenu();
+  const [listings, toppings] = await Promise.all([getMenu(), getToppings()]);
   const best = listings.filter((l) => l.isBestSeller && l.isAvailable);
   if (best.length === 0) return null;
   return (
-    <div className="grid grid-cols-2 gap-2.5 pt-4 min-[481px]:gap-3.5 min-[721px]:grid-cols-3 min-[1001px]:grid-cols-4">
-      {best.map((l) => (
-        <ProductCard key={l.variantId} listing={l} showBestSellerTag={false} />
-      ))}
-    </div>
+    <ProductSheetProvider toppings={toppings}>
+      <div className="grid grid-cols-2 gap-2.5 pt-4 min-[481px]:gap-3.5 min-[721px]:grid-cols-3 min-[1001px]:grid-cols-4">
+        {best.map((l) => (
+          <ProductCard key={l.variantId} listing={l} showBestSellerTag={false} />
+        ))}
+      </div>
+    </ProductSheetProvider>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useState, useSyncExternalStore } from "react";
+import { useDeferredValue, useEffect, useState, useSyncExternalStore } from "react";
 import type { Listing } from "@/lib/menu";
 import { CATEGORY_TABS } from "@/lib/menu-config";
 import { ProductCard } from "@/components/product-card";
@@ -19,6 +19,7 @@ export function MenuBrowser({ listings }: { listings: Listing[] }) {
   const [query, setQuery] = useState("");
   // Typing stays smooth on slow phones: the grid re-filters just after the keystroke.
   const search = useDeferredValue(query.trim());
+  const { marker, setMarker, stuck } = useStuck();
 
   // Only show tabs for categories that have something on the menu.
   const tabs = [
@@ -68,76 +69,104 @@ export function MenuBrowser({ listings }: { listings: Listing[] }) {
     : listings.filter((l) => l.category === tab);
 
   return (
-    <div className="flex flex-col gap-section">
-      <div>
-        <SearchBox value={query} onChange={setQuery} />
-        {/*
-          Tabs stay on one line and scroll sideways when they don't fit.
-          The auto margins on the first/last tab center them when they do fit.
-        */}
-        <div
-          role="tablist"
-          aria-label="Menu categories"
-          className="flex flex-nowrap gap-2 overflow-x-auto pt-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>:first-child]:ml-auto [&>:last-child]:mr-auto"
-        >
-          {tabs.map((t) => {
-            const on = t.id === tab;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                onClick={() => setTab(t.id)}
-                className={`flex-none whitespace-nowrap rounded-full border px-4 py-[7px] text-sm ${
-                  on
-                    ? "border-brand bg-brand font-semibold text-white"
-                    : "border-line bg-white text-ink hover:border-brand"
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
+    <>
+      <SearchBox value={query} onChange={setQuery} />
+
+      {/* Zero-height marker: once it slides under the header, the tabs are stuck. */}
+      <div ref={setMarker} aria-hidden className="scroll-mt-[62px] min-[769px]:scroll-mt-[78px]" />
+      {/*
+        Tabs stay on one line and scroll sideways when they don't fit.
+        The auto margins on the first/last tab center them when they do fit.
+        The row sticks under the header while you scroll the menu.
+      */}
+      <div
+        role="tablist"
+        aria-label="Menu categories"
+        className={`sticky top-16 z-[6] -mx-3 mt-2 flex flex-nowrap scroll-px-3 gap-2 overflow-x-auto border-b bg-white px-3 py-2 transition-[border-color,box-shadow] duration-200 min-[481px]:-mx-4 min-[481px]:px-4 min-[769px]:top-20 ${
+          stuck ? "border-line shadow-[0_8px_16px_rgba(43,32,36,0.06)]" : "border-transparent"
+        } [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>:first-child]:ml-auto [&>:last-child]:mr-auto`}
+      >
+        {tabs.map((t) => {
+          const on = t.id === tab;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => {
+                setTab(t.id);
+                // Scrolled down: show the new list from its start, not halfway through.
+                if (stuck) marker?.scrollIntoView();
+              }}
+              className={`flex-none whitespace-nowrap rounded-full border px-4 py-[7px] text-sm ${
+                on
+                  ? "border-brand bg-brand font-semibold text-white"
+                  : "border-line bg-white text-ink hover:border-brand"
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
-      {showBest && (
-        <section className="rounded-[14px] border border-[#f7dcea] bg-[#fff7fb] px-2.5 py-4 min-[481px]:rounded-[18px] min-[481px]:p-5">
-          <SectionHead
-            title="Best sellers"
-            subtitle="The most commonly ordered items and dishes from this store"
-          />
+      {/* The tabs have 8px under them, so take that off the usual section gap. */}
+      <div className="flex flex-col gap-section pt-[calc(var(--spacing-section)-8px)]">
+        {showBest && (
+          <section className="rounded-[14px] border border-[#f7dcea] bg-[#fff7fb] px-2.5 py-4 min-[481px]:rounded-[18px] min-[481px]:p-5">
+            <SectionHead
+              title="Best sellers"
+              subtitle="The most commonly ordered items and dishes from this store"
+            />
+            <Grid>
+              {bestSellers.map((l) => (
+                <ProductCard key={l.variantId} listing={l} showBestSellerTag={false} />
+              ))}
+            </Grid>
+          </section>
+        )}
+
+        <section>
+          {isAll && <SectionHead title="Full menu" />}
+
           <Grid>
-            {bestSellers.map((l) => (
-              <ProductCard key={l.variantId} listing={l} showBestSellerTag={false} />
-            ))}
+            {shown.length > 0 ? (
+              shown.map((l) => (
+                <ProductCard
+                  key={l.variantId}
+                  listing={l}
+                  // Outside the Best sellers box, mark best sellers with a tag.
+                  showBestSellerTag={!isAll && l.isBestSeller}
+                />
+              ))
+            ) : (
+              <p className="col-span-full py-6 text-muted">
+                Nothing here right now. Please check back soon.
+              </p>
+            )}
           </Grid>
         </section>
-      )}
-
-      <section>
-        {isAll && <SectionHead title="Full menu" />}
-
-        <Grid>
-          {shown.length > 0 ? (
-            shown.map((l) => (
-              <ProductCard
-                key={l.variantId}
-                listing={l}
-                // Outside the Best sellers box, mark best sellers with a tag.
-                showBestSellerTag={!isAll && l.isBestSeller}
-              />
-            ))
-          ) : (
-            <p className="col-span-full py-6 text-muted">
-              Nothing here right now. Please check back soon.
-            </p>
-          )}
-        </Grid>
-      </section>
-    </div>
+      </div>
+    </>
   );
+}
+
+/** Tells whether the tabs are stuck under the header (their marker has scrolled past it). */
+function useStuck() {
+  // State, not a ref: searching removes the tabs and brings back a new marker.
+  const [marker, setMarker] = useState<HTMLDivElement | null>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (!marker) return;
+    const headerHeight = window.matchMedia("(min-width: 769px)").matches ? 81 : 65;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < headerHeight), {
+      rootMargin: `-${headerHeight}px 0px 0px 0px`,
+    });
+    io.observe(marker);
+    return () => io.disconnect();
+  }, [marker]);
+  return { marker, setMarker, stuck: stuck && marker !== null };
 }
 
 function subscribeHash(cb: () => void) {

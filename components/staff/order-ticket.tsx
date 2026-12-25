@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 import { orderAction } from "@/app/staff/actions";
 import { Pill, type PillTone } from "@/components/staff/pill";
+import { HoldButton } from "@/components/staff/hold-button";
 import { Sheet, sheetItem } from "@/components/staff/sheet";
 import { formatNaira } from "@/lib/money";
 import { canReject, canUndo, nextStep, refundDue } from "@/lib/order-steps";
@@ -236,15 +237,15 @@ export function OrderTicket({ order: o, isOwner, done }: { order: TicketOrder; i
                     </button>
                   )}
                   {canUndo(o.status, o.paymentStatus, isOwner) && (
-                    <button
+                    <HoldButton
                       disabled={pending}
-                      onClick={() => {
-                        if (confirm(`Undo the last step on order #${o.orderNumber}?`)) run("undo");
-                      }}
+                      question={`Undo the last step on order #${o.orderNumber}?`}
+                      onConfirm={() => run("undo")}
                       className={sheetItem()}
+                      fillClassName="bg-flamingo"
                     >
-                      Undo last step <span className="ml-auto text-xs font-medium text-muted">owner</span>
-                    </button>
+                      Hold to undo last step <span className="ml-auto text-xs font-medium text-muted">owner</span>
+                    </HoldButton>
                   )}
                   {canReject(o.status) && (
                     <button onClick={() => setMode("reject")} className={sheetItem("text-[#b00045]")}>
@@ -268,13 +269,15 @@ export function OrderTicket({ order: o, isOwner, done }: { order: TicketOrder; i
                     className={input}
                   />
                   <p className="text-xs text-muted">The customer sees this. You will then need to refund them in Paystack.</p>
-                  <button
+                  <HoldButton
                     disabled={pending}
-                    onClick={() => run("reject", { reason })}
+                    question={`Reject order #${o.orderNumber}?`}
+                    onConfirm={() => run("reject", { reason })}
                     className="w-full rounded-full bg-[#b00045] py-3 font-bold text-white disabled:opacity-60"
+                    fillClassName="bg-[#6e002b]"
                   >
-                    {pending ? "Saving..." : "Reject order"}
-                  </button>
+                    {pending ? "Saving..." : "Hold to reject order"}
+                  </HoldButton>
                   <button onClick={() => setMode("menu")} className="w-full py-2 text-sm font-semibold text-muted">
                     Back
                   </button>

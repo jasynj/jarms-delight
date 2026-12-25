@@ -69,3 +69,112 @@ body:has(.staff-area) .site-chrome {
   background-position: right 16px center;
   background-size: 18px;
 }
+
+/*
+ * Tap feedback: buttons and pill links shrink a touch while pressed. Phones
+ * have no hover, so this is what tells people their tap landed. In the base
+ * layer, so any Tailwind class can still override it.
+ */
+@layer base {
+  button,
+  a[class*="rounded-full"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    button:not(:disabled),
+    a[class*="rounded-full"] {
+      transition: scale 0.15s ease-out;
+    }
+    button:not(:disabled):active,
+    a[class*="rounded-full"]:active {
+      scale: 0.95;
+    }
+  }
+}
+
+/* Soft fade between pages (components/page-fade.tsx). The header stays still. */
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+::view-transition {
+  pointer-events: none; /* taps during the fade still count */
+}
+::view-transition-old(.page-fade) {
+  animation: page-fade 0.12s ease-in both reverse;
+}
+::view-transition-new(.page-fade) {
+  animation: page-fade 0.22s ease-out 0.08s both;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/*
+ * Product that slides up over the menu on phones (components/product-sheet.tsx).
+ * allow-discrete + @starting-style let a <dialog> animate both opening and
+ * closing in plain CSS. Older browsers just show and hide it.
+ */
+.product-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 22px 22px 0 0;
+  background: #ffffff;
+  color: var(--color-ink);
+  translate: 0 100%;
+  transition:
+    translate 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+.product-sheet[open] {
+  translate: 0 0;
+}
+.product-sheet::backdrop {
+  background: rgb(43 32 36 / 0);
+  transition:
+    background-color 0.32s,
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+.product-sheet[open]::backdrop {
+  background: rgb(43 32 36 / 0.45);
+}
+@starting-style {
+  .product-sheet[open] {
+    translate: 0 100%;
+  }
+  .product-sheet[open]::backdrop {
+    background: rgb(43 32 36 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-sheet,
+  .product-sheet::backdrop {
+    transition: none;
+  }
+}
+html:has(.product-sheet[open]) {
+  overflow: hidden; /* the menu behind stays where it was */
+}

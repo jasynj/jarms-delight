@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MenuBrowser } from "@/components/menu-browser";
-import { getMenu } from "@/lib/menu";
+import { PageFade } from "@/components/page-fade";
+import { ProductSheetProvider } from "@/components/product-sheet";
+import { getMenu, getToppings } from "@/lib/menu";
 import { CATEGORY_TABS } from "@/lib/menu-config";
 
 export const metadata: Metadata = {
@@ -12,36 +14,42 @@ export const metadata: Metadata = {
 
 export default function MenuPage() {
   return (
-    <main id="menu" className="flex-1">
-      {/* Links like /menu#granola open that tab. Next.js only moves the page if
-          it finds an element with that id; without one it keeps the old scroll
-          position, which on this shorter page is the footer. */}
-      {CATEGORY_TABS.map((t) => (
-        <span key={t.id} id={t.id} aria-hidden="true" className="absolute top-0" />
-      ))}
-      <section className="px-3 pb-6 pt-section text-center min-[481px]:px-4">
-        <h1 className="text-[28px] font-bold leading-tight after:mx-auto after:mt-2 after:block after:h-1 after:w-12 after:rounded after:bg-brand min-[481px]:text-[34px]">
-          Our menu
-        </h1>
-      </section>
+    <PageFade>
+      <main id="menu" className="flex-1">
+        {/* Links like /menu#granola open that tab. Next.js only moves the page if
+            it finds an element with that id; without one it keeps the old scroll
+            position, which on this shorter page is the footer. */}
+        {CATEGORY_TABS.map((t) => (
+          <span key={t.id} id={t.id} aria-hidden="true" className="absolute top-0" />
+        ))}
+        <section className="px-3 pb-6 pt-section text-center min-[481px]:px-4">
+          <h1 className="text-[28px] font-bold leading-tight after:mx-auto after:mt-2 after:block after:h-1 after:w-12 after:rounded after:bg-brand min-[481px]:text-[34px]">
+            Our menu
+          </h1>
+        </section>
 
-      <div className="mx-auto w-full max-w-[1100px] px-3 pb-section min-[481px]:px-4">
-        {/* The menu is cached, so this is usually instant. The skeleton covers
-            the rare moment the cache is being refilled. */}
-        <Suspense fallback={<MenuSkeleton />}>
-          <Menu />
-        </Suspense>
-      </div>
-    </main>
+        <div className="mx-auto w-full max-w-[1100px] px-3 pb-section min-[481px]:px-4">
+          {/* The menu is cached, so this is usually instant. The skeleton covers
+              the rare moment the cache is being refilled. */}
+          <Suspense fallback={<MenuSkeleton />}>
+            <Menu />
+          </Suspense>
+        </div>
+      </main>
+    </PageFade>
   );
 }
 
 async function Menu() {
-  const listings = await getMenu();
+  const [listings, toppings] = await Promise.all([getMenu(), getToppings()]);
   if (listings.length === 0) {
     return <p className="py-10 text-center text-muted">Nothing on the menu right now. Please check back soon.</p>;
   }
-  return <MenuBrowser listings={listings} />;
+  return (
+    <ProductSheetProvider toppings={toppings}>
+      <MenuBrowser listings={listings} />
+    </ProductSheetProvider>
+  );
 }
 
 function MenuSkeleton() {

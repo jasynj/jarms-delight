@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { Suspense } from "react";
+import { CartToast } from "@/components/cart-toast";
 import { ClosedBanner } from "@/components/closed-banner";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -41,6 +42,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         {children}
         <SiteFooter />
+        {/* It reads the current address, which isn't known yet when some pages are pre-built. */}
+        <Suspense fallback={null}>
+          <CartToast />
+        </Suspense>
       </body>
     </html>
   );

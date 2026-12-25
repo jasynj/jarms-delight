@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Accordion } from "@/components/accordion";
 import { AddToCart } from "@/components/add-to-cart";
 import { OtherSizes } from "@/components/other-sizes";
 import { getListing, getMenu, getToppings } from "@/lib/menu";
@@ -10,6 +11,7 @@ import { CATEGORY_TABS } from "@/lib/menu-config";
 import { formatNaira } from "@/lib/money";
 import { productImage, productImageFit } from "@/lib/product-images";
 import { productInfo } from "@/lib/product-info";
+import { PageFade } from "@/components/page-fade";
 
 /**
  * Product page: one page per listing (product + size), e.g. /menu/parfait-330-ml.
@@ -41,13 +43,15 @@ export async function generateMetadata({ params }: PageProps<"/menu/[slug]">): P
 
 export default function ProductPage({ params }: PageProps<"/menu/[slug]">) {
   return (
-    <main className="flex-1">
-      <div className="mx-auto w-full max-w-[1100px] px-3 pb-section min-[481px]:px-4">
-        <Suspense fallback={<ProductSkeleton />}>
-          <ProductDetails params={params} />
-        </Suspense>
-      </div>
-    </main>
+    <PageFade>
+      <main className="flex-1">
+        <div className="mx-auto w-full max-w-[1100px] px-3 pb-section min-[481px]:px-4">
+          <Suspense fallback={<ProductSkeleton />}>
+            <ProductDetails params={params} />
+          </Suspense>
+        </div>
+      </main>
+    </PageFade>
   );
 }
 
@@ -127,27 +131,6 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
       {/* Phones: room so the fixed "Add to cart" bar never covers the footer. */}
       {!soldOut && <div aria-hidden className="h-[78px] min-[769px]:hidden" />}
     </>
-  );
-}
-
-/**
- * <details>/<summary> is the browser's built-in accordion: it opens and closes
- * with no JavaScript, works with the keyboard, and screen readers understand it.
- */
-function Accordion({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <details className="group border-b border-line">
-      <summary className="flex cursor-pointer list-none items-center justify-between py-4 font-semibold [&::-webkit-details-marker]:hidden">
-        {title}
-        <span aria-hidden className="text-xl font-normal group-open:hidden">
-          +
-        </span>
-        <span aria-hidden className="hidden text-xl font-normal group-open:inline">
-          −
-        </span>
-      </summary>
-      <p className="pb-4 leading-relaxed text-muted">{children}</p>
-    </details>
   );
 }
 

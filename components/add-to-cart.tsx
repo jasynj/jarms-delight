@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { MAX_NOTE, MAX_QTY, MAX_TOPPING } from "@/lib/cart-store";
 import type { Topping } from "@/lib/menu";
 import { formatNaira } from "@/lib/money";
+import { showCartMessage } from "@/lib/cart-toast";
 import { addLine } from "@/lib/use-cart";
 
 /**
@@ -15,6 +16,8 @@ import { addLine } from "@/lib/use-cart";
  *   counts and the note; the server reprices everything (lib/pricing.ts).
  * - Desktop: the button sits under the form. Phones (768px and below): the same
  *   button sits in a bar fixed to the bottom of the screen, within thumb reach.
+ * - inSheet: used in the phone slide-up (product-sheet.tsx), where the bar
+ *   sticks to the bottom of the sheet. onAdded lets the sheet close itself.
  */
 export function AddToCart({
   variantId,
@@ -23,6 +26,9 @@ export function AddToCart({
   priceKobo,
   soldOut,
   toppings,
+  inSheet = false,
+  onAdded,
+  children,
 }: {
   variantId: string;
   name: string; // "Parfait"
@@ -30,21 +36,28 @@ export function AddToCart({
   priceKobo: number;
   soldOut: boolean;
   toppings: Topping[]; // empty = this product takes no toppings
+  inSheet?: boolean;
+  onAdded?: () => void;
+  children?: React.ReactNode; // shown above the sheet's bar
 }) {
   const [qty, setQty] = useState(1);
   const [chosen, setChosen] = useState<Record<string, number>>({});
   const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
+  const noteId = useId();
 
   if (soldOut) {
     return (
-      <button
-        type="button"
-        disabled
-        className="mt-[22px] flex h-[54px] w-full cursor-not-allowed items-center justify-center rounded-full bg-[#bdb3b7] text-[17px] font-bold text-white"
-      >
-        Sold out
-      </button>
+      <>
+        <button
+          type="button"
+          disabled
+          className="mt-[22px] flex h-[54px] w-full cursor-not-allowed items-center justify-center rounded-full bg-[#bdb3b7] text-[17px] font-bold text-white"
+        >
+          Sold out
+        </button>
+        {children}
+      </>
     );
   }
 
@@ -67,11 +80,13 @@ export function AddToCart({
       return;
     }
     const extras = toppings.filter((t) => chosen[t.id]).map((t) => `${chosen[t.id]} ${t.name}`);
-    setMessage(`Added ${qty} × ${fullName}${extras.length ? ` with ${extras.join(", ")}` : ""} to your cart.`);
+    setMessage("");
+    showCartMessage(`Added ${qty} × ${fullName}${extras.length ? ` with ${extras.join(", ")}` : ""}`);
     // Start fresh so the next tap doesn't silently repeat the same toppings.
     setQty(1);
     setChosen({});
     setNote("");
+    onAdded?.();
   }
 
   const button = (className: string) => (
@@ -129,11 +144,11 @@ export function AddToCart({
         </>
       )}
 
-      <label htmlFor="kitchen-note" className="mb-2.5 mt-[26px] block text-[15px] font-bold">
+      <label htmlFor={noteId} className="mb-2.5 mt-[26px] block text-[15px] font-bold">
         Note for the kitchen <small className="font-normal text-muted">Optional</small>
       </label>
       <textarea
-        id="kitchen-note"
+        id={noteId}
         value={note}
         onChange={(e) => setNote(e.target.value)}
         maxLength={MAX_NOTE}
@@ -151,9 +166,14 @@ export function AddToCart({
       <p className="mt-2 min-h-5 text-sm text-brand-dark" aria-live="polite">
         {message}
       </p>
+      {children}
 
       {/* Phones: fixed bar. z-[5] keeps it under the mobile menu's dimmed backdrop (z-10). */}
-      <div className="fixed inset-x-0 bottom-0 z-[5] border-t border-line bg-white px-3 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 min-[769px]:hidden">
+      <div
+        className={`${
+          inSheet ? "sticky -mx-4 px-4" : "fixed inset-x-0 px-3"
+        } bottom-0 z-[5] border-t border-line bg-white pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 min-[769px]:hidden`}
+      >
         {button("flex")}
       </div>
     </>

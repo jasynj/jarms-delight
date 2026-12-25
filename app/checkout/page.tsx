@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { CheckoutForm } from "@/components/checkout-form";
 import { IS_TEST_SITE } from "@/lib/test-site";
 import { getDeliveryAreas, getPickupLocations, getStoreHours } from "@/lib/store-data";
+import { PageFade } from "@/components/page-fade";
 
 export const metadata: Metadata = {
   title: "Checkout | Jarms Delight",
@@ -16,12 +17,14 @@ export const metadata: Metadata = {
  */
 export default function CheckoutPage() {
   return (
-    <main className="flex-1 bg-offwhite">
-      <h1 className="sr-only">Checkout</h1>
-      <Suspense fallback={<p className="mx-auto w-full max-w-[1100px] px-3 py-10 text-muted min-[481px]:px-4">Loading checkout...</p>}>
-        <CheckoutData />
-      </Suspense>
-    </main>
+    <PageFade>
+      <main className="flex-1 bg-offwhite">
+        <h1 className="sr-only">Checkout</h1>
+        <Suspense fallback={<p className="mx-auto w-full max-w-[1100px] px-3 py-10 text-muted min-[481px]:px-4">Loading checkout...</p>}>
+          <CheckoutData />
+        </Suspense>
+      </main>
+    </PageFade>
   );
 }
 

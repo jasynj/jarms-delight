@@ -22,7 +22,5 @@ export function usePlainQty(variantId: string) {
 export {
   addLine,
   changeLineQty,
-  changePlainQty,
   clearCart,
-  removeLine,
 } from "@/lib/cart-store";

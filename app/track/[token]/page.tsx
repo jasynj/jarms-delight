@@ -9,6 +9,8 @@ import { emailFrom, maskEmail } from "@/lib/order-email";
 import { pickupWindow } from "@/lib/pickup";
 import { formatDate } from "@/lib/store-hours";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { OrderProgress } from "@/components/order-progress";
+import { PageFade } from "@/components/page-fade";
 
 /**
  * Order tracking: /track/<tracking_token>.
@@ -29,13 +31,15 @@ export const metadata: Metadata = {
 
 export default function TrackPage({ params, searchParams }: PageProps<"/track/[token]">) {
   return (
-    <main className="flex-1">
-      <div className="mx-auto w-full max-w-[760px] px-3 py-section min-[481px]:px-4">
-        <Suspense fallback={<p className="text-center text-muted">Loading your order...</p>}>
-          <OrderDetails params={params} searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </main>
+    <PageFade>
+      <main className="flex-1">
+        <div className="mx-auto w-full max-w-[760px] px-3 py-section min-[481px]:px-4">
+          <Suspense fallback={<p className="text-center text-muted">Loading your order...</p>}>
+            <OrderDetails params={params} searchParams={searchParams} />
+          </Suspense>
+        </div>
+      </main>
+    </PageFade>
   );
 }
 
@@ -231,21 +235,6 @@ function Row({ label, value, bold = false }: { label: string; value: string; bol
   );
 }
 
-const STEPS = [
-  { key: "paid", label: "Paid" },
-  { key: "accepted", label: "Accepted by the kitchen" },
-  { key: "preparing", label: "Being made" },
-  { key: "out_for_delivery", label: "Out for delivery" },
-  { key: "delivered", label: "Delivered" },
-];
-const PICKUP_STEPS = [
-  { key: "paid", label: "Paid" },
-  { key: "accepted", label: "Accepted by the kitchen" },
-  { key: "preparing", label: "Being made" },
-  { key: "ready_for_pickup", label: "Ready for pickup" },
-  { key: "collected", label: "Collected" },
-];
-
 function StatusBox({
   pickup,
   status,
@@ -289,34 +278,7 @@ function StatusBox({
     );
   }
 
-  const steps = pickup ? PICKUP_STEPS : STEPS;
-  const current = steps.findIndex((s) => s.key === status);
-  return (
-    <ol className="mt-6 space-y-0" aria-label="Order progress">
-      {steps.map((s, i) => {
-        const done = i <= current;
-        return (
-          <li key={s.key} className="flex items-center gap-3 py-1.5">
-            <span
-              aria-hidden
-              className={`flex size-7 flex-none items-center justify-center rounded-full text-sm font-bold ${
-                done ? "bg-brand text-white" : "border-2 border-line text-muted"
-              }`}
-            >
-              {done ? "✓" : i + 1}
-            </span>
-            <span className={done ? "font-semibold" : "text-muted"}>
-              {s.label}
-              {i === current && <span className="sr-only"> (current step)</span>}
-              {s.key === "out_for_delivery" && i === current && rider && (
-                <span className="block text-sm font-normal text-muted">Rider: {rider}</span>
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
+  return <OrderProgress pickup={pickup} status={status} rider={rider} />;
 }
 
 function Notice({ tone, title, children }: { tone: "wait" | "bad"; title: string; children: React.ReactNode }) {
