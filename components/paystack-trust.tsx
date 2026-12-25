@@ -19,7 +19,7 @@ export function PaystackTrust({ className = "" }: { className?: string }) {
       <div className={`mt-2 ${BADGE_SRC ? "" : "rounded-[10px] border border-[#cfe9da] bg-white px-3 py-2"}`}>
         {BADGE_SRC ? (
           // eslint-disable-next-line @next/next/no-img-element -- tiny local badge, no resizing needed
-          <img src={BADGE_SRC} alt="Secured by Paystack. Visa, Mastercard, Verve, American Express and Apple Pay." className="h-auto w-full" width={385} height={70} />
+          <img src={BADGE_SRC} alt="Secured by Paystack. Visa, Mastercard, Verve, American Express and Apple Pay." className="h-auto w-full max-w-[385px]" width={385} height={70} />
         ) : (
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-sm font-semibold">

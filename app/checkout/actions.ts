@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isEmail, normalisePhone } from "@/lib/checkout-fields";
 import { confirmPayment } from "@/lib/confirm-payment";
 import { initializeTransaction } from "@/lib/paystack";
 import { pickupDates } from "@/lib/pickup";
@@ -58,14 +59,6 @@ export type StartCheckoutResult =
     };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-/** Nigerian mobile: 0803..., 803..., +234803..., spaces/dashes allowed -> "+234803..." */
-function normalisePhone(raw: string): string | null {
-  const digits = raw.replace(/[\s\-()]/g, "");
-  const m = digits.match(/^(?:\+?234|0)?([789][01]\d{8})$/);
-  return m ? `+234${m[1]}` : null;
-}
 
 function fail(kind: Exclude<StartCheckoutResult, { ok: true }>["kind"], message: string, field?: keyof CheckoutDetails) {
   return { ok: false as const, kind, message, field };
@@ -97,7 +90,7 @@ export async function startCheckout(input: {
 
   if (name.length < 2) return fail("form", "Please enter your name.", "name");
   if (!phone) return fail("form", "Please enter a Nigerian phone number, like 0803 123 4567.", "phone");
-  if (!EMAIL.test(email)) return fail("form", "Please enter a valid email. Your receipt goes there.", "email");
+  if (!isEmail(email)) return fail("form", "Please enter a valid email. Your receipt goes there.", "email");
   if (pickup) {
     if (!UUID.test(pickupId)) return fail("form", "Please choose where you'll pick up.", "pickupId");
   } else {

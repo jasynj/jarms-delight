@@ -16,13 +16,11 @@ export const metadata: Metadata = {
  */
 export default function CheckoutPage() {
   return (
-    <main className="flex-1">
-      <div className="mx-auto w-full max-w-[1000px] px-3 pb-14 min-[481px]:px-4">
-        <h1 className="pb-2 pt-6 text-[28px] font-bold min-[481px]:pt-10 min-[481px]:text-[34px]">Checkout</h1>
-        <Suspense fallback={<p className="py-10 text-muted">Loading checkout...</p>}>
-          <CheckoutData />
-        </Suspense>
-      </div>
+    <main className="flex-1 bg-offwhite">
+      <h1 className="sr-only">Checkout</h1>
+      <Suspense fallback={<p className="mx-auto w-full max-w-[1100px] px-3 py-10 text-muted min-[481px]:px-4">Loading checkout...</p>}>
+        <CheckoutData />
+      </Suspense>
     </main>
   );
 }
