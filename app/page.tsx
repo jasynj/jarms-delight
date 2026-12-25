@@ -252,11 +252,11 @@ function Slide({
       </div>
       {art === "events" ? (
         <Image
-          src="/products/cut/hero-events.webp"
+          src="/products/cut/events-parfaits.webp"
           alt="Four Jarms Delight parfait cups topped with fresh fruit and granola"
-          width={920}
+          width={1030}
           height={1014}
-          sizes="(max-width: 720px) 0px, 290px"
+          sizes="(max-width: 720px) 0px, 325px"
           className="hidden h-[290px] w-full scale-110 object-contain drop-shadow-[0_12px_12px_rgba(45,5,28,0.28)] min-[721px]:block"
         />
       ) : (
