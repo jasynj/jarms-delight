@@ -14,8 +14,10 @@ const fallbackByCategory: Record<string, string> = {
 const fallbackBySlug: Record<string, string> = {
   "greek-yoghurt-paint-bucket": "/products/yogurt-tub.webp",
   "granola-250-g": "/products/granola-pedestal.webp",
+  "granola-500-g": "/products/granola-500g.webp",
   "parfait-330-ml": "/products/parfait-330ml.webp",
   "parfait-500-ml": "/products/parfait-500ml.webp",
+  "bread-family-size": "/products/bread-family.webp",
 };
 
 export function productImage(p: { imageUrl: string | null; category: string; slug?: string | null }) {
