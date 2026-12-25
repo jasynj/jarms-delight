@@ -4,11 +4,13 @@ import { NewsletterForm } from "@/components/newsletter-form";
 import { INSTAGRAM_HANDLE, KITCHEN_ADDRESS, whatsappLink } from "@/lib/contact";
 
 /*
- * Plum footer. The page layout (flex column + flex-1 main) keeps it at the
- * bottom of the window even when the page content is short.
+ * Plum footer, three calm rows (the pattern most food brands use):
+ *   1. newsletter, on its own across the top
+ *   2. logo, then two short link columns
+ *   3. small print: policies and copyright on one line
  *
- * Laptops: at least half the screen tall, logo + newsletter on the left,
- * three link columns on the right. Phones: one column, links in a 2-up grid.
+ * The page layout (flex column + flex-1 main) keeps it at the bottom of the
+ * window even when the page content is short.
  */
 
 // Hardcoded on purpose: with cacheComponents on, `new Date()` in a component
@@ -17,19 +19,17 @@ import { INSTAGRAM_HANDLE, KITCHEN_ADDRESS, whatsappLink } from "@/lib/contact";
 const COPYRIGHT_YEAR = 2026;
 
 const EXPLORE = [
-  { href: "/", label: "Home" },
   { href: "/menu", label: "Menu" },
-  { href: "/about", label: "About us" },
-  { href: "/#testimonials", label: "Testimonials" },
   { href: "/track", label: "Track my order" },
   { href: "/contact", label: "Contact and FAQ" },
 ];
 
+// Short names so all four fit on one line on laptops.
 const POLICIES = [
-  { href: "/policies/refunds-and-cancellations", label: "Refunds and cancellations" },
+  { href: "/policies/refunds-and-cancellations", label: "Refunds" },
   { href: "/policies/delivery-and-pickup", label: "Delivery and pickup" },
-  { href: "/policies/privacy", label: "Privacy policy" },
-  { href: "/policies/terms", label: "Terms and conditions" },
+  { href: "/policies/privacy", label: "Privacy" },
+  { href: "/policies/terms", label: "Terms" },
 ];
 
 const linkClass = "text-pink-100 underline-offset-4 hover:text-white hover:underline";
@@ -37,29 +37,29 @@ const linkClass = "text-pink-100 underline-offset-4 hover:text-white hover:under
 export function SiteFooter() {
   return (
     <footer className="site-chrome bg-plum text-white">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col px-5 pb-8 pt-12 min-[721px]:px-8 lg:min-h-[50vh] lg:px-10 lg:pb-10 lg:pt-24">
-        <div className="grid flex-1 grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
-          {/* Left: logo, tagline, newsletter */}
+      <div className="mx-auto w-full max-w-[1100px] px-5 min-[481px]:px-4">
+        {/* 1. Newsletter */}
+        <section
+          aria-labelledby="newsletter-heading"
+          className="grid gap-5 border-b border-white/15 py-section min-[769px]:grid-cols-2 min-[769px]:gap-12"
+        >
           <div>
-            <Link href="/" className="inline-block" aria-label="Jarms Delight home">
-              <Image
-                src="/brand/logo-main.svg"
-                alt="Jarms Delight"
-                width={462}
-                height={357}
-                className="h-auto w-[160px] lg:w-[240px]"
-              />
-            </Link>
-
-            <h2 className="mt-10 text-lg font-bold">Fresh news from Jarms Delight</h2>
-            <p className="mt-1.5 max-w-[440px] text-[15px] text-pink-100">
+            <h2 id="newsletter-heading" className="text-xl font-bold min-[769px]:text-2xl">
+              Fresh news from Jarms Delight
+            </h2>
+            <p className="mt-2 max-w-[440px] text-[15px] text-pink-100">
               New flavours and promos. One or two emails a month, no more.
             </p>
-            <NewsletterForm />
           </div>
+          <NewsletterForm />
+        </section>
 
-          {/* Right: link columns */}
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 min-[600px]:grid-cols-3 lg:pt-2">
+        {/* 2. Logo and links */}
+        <div className="grid gap-10 py-section min-[769px]:grid-cols-2 min-[769px]:gap-12">
+          <Link href="/" className="inline-block justify-self-start" aria-label="Jarms Delight home">
+            <Image src="/brand/logo-main.svg" alt="Jarms Delight" width={462} height={357} className="h-auto w-[140px] min-[769px]:w-[170px]" />
+          </Link>
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-6">
             <FooterColumn title="Explore">
               {EXPLORE.map((l) => (
                 <Link key={l.href} href={l.href} className={linkClass}>
@@ -67,14 +67,7 @@ export function SiteFooter() {
                 </Link>
               ))}
             </FooterColumn>
-            <FooterColumn title="Policies">
-              {POLICIES.map((l) => (
-                <Link key={l.href} href={l.href} className={linkClass}>
-                  {l.label}
-                </Link>
-              ))}
-            </FooterColumn>
-            <FooterColumn title="Contact">
+            <FooterColumn title="Find us">
               <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className={`${linkClass} inline-flex items-center gap-2`}>
                 <WhatsAppIcon />
                 WhatsApp
@@ -88,15 +81,21 @@ export function SiteFooter() {
                 <InstagramIcon />
                 Instagram
               </a>
+              <p className="text-pink-100">{KITCHEN_ADDRESS}</p>
             </FooterColumn>
           </nav>
         </div>
 
-        {/* Bottom bar */}
-        <div className="mt-14 flex flex-col gap-2 border-t border-white/15 pt-6 text-[13px] text-pink-100 lg:mt-20 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+        {/* 3. Small print */}
+        <div className="flex flex-col gap-4 border-t border-white/15 py-6 text-[13px] text-pink-100 min-[769px]:flex-row-reverse min-[769px]:items-center min-[769px]:justify-between">
+          <nav aria-label="Policies" className="flex flex-wrap gap-x-5 gap-y-3">
+            {POLICIES.map((l) => (
+              <Link key={l.href} href={l.href} className={linkClass}>
+                {l.label}
+              </Link>
+            ))}
+          </nav>
           <p>&copy; {COPYRIGHT_YEAR} Jarms Delight Nigeria. All rights reserved.</p>
-          <p className="lg:text-center">{KITCHEN_ADDRESS}</p>
-          <p>Designed by Chimdima Jason</p>
         </div>
       </div>
     </footer>
@@ -107,7 +106,7 @@ function FooterColumn({ title, children }: { title: string; children: React.Reac
   return (
     <div className="min-w-0">
       <h2 className="mb-4 text-[15px] font-bold">{title}</h2>
-      <div className="flex flex-col items-start gap-3 text-[15px] leading-snug">{children}</div>
+      <div className="flex flex-col items-start gap-4 text-[15px] leading-snug">{children}</div>
     </div>
   );
 }

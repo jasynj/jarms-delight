@@ -19,7 +19,7 @@ export function NewsletterForm() {
   // The aria-live message stays in the page the whole time, so screen readers
   // announce both errors and the final "You're signed up".
   return (
-    <div className="mt-5 max-w-[440px]">
+    <div className="w-full max-w-[520px] min-[769px]:justify-self-end">
       {!done && (
         <form action={action}>
           <div className="flex flex-col gap-2.5 min-[421px]:flex-row">
@@ -64,7 +64,7 @@ export function NewsletterForm() {
         id="newsletter-message"
         aria-live="polite"
         className={
-          done ? "rounded-2xl bg-white/10 px-4 py-3 font-semibold text-white" : "mt-2 min-h-5 text-[13px] font-semibold text-flamingo"
+          done ? "rounded-2xl bg-white/10 px-4 py-3 font-semibold text-white" : "mt-2 text-[13px] empty:mt-0 font-semibold text-flamingo"
         }
       >
         {state.message}

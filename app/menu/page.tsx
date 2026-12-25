@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MenuBrowser } from "@/components/menu-browser";
-import { ClosedBanner } from "@/components/closed-banner";
 import { getMenu } from "@/lib/menu";
 import { CATEGORY_TABS } from "@/lib/menu-config";
-import { getStoreHours } from "@/lib/store-data";
 
 export const metadata: Metadata = {
   title: "Menu | Jarms Delight",
@@ -21,17 +19,13 @@ export default function MenuPage() {
       {CATEGORY_TABS.map((t) => (
         <span key={t.id} id={t.id} aria-hidden="true" className="absolute top-0" />
       ))}
-      <section className="px-3 pb-1 pt-6 text-center min-[481px]:px-4 min-[481px]:pb-2 min-[481px]:pt-10">
-        <h1 className="text-[28px] font-bold leading-tight after:mx-auto after:mt-3.5 after:block after:h-1 after:w-12 after:rounded after:bg-brand min-[481px]:text-[34px]">
+      <section className="px-3 pb-6 pt-section text-center min-[481px]:px-4">
+        <h1 className="text-[28px] font-bold leading-tight after:mx-auto after:mt-2 after:block after:h-1 after:w-12 after:rounded after:bg-brand min-[481px]:text-[34px]">
           Our menu
         </h1>
-        {/* Closed banner: hours are cached data, open/closed is worked out in the browser. */}
-        <Suspense fallback={null}>
-          <StoreStatus />
-        </Suspense>
       </section>
 
-      <div className="mx-auto w-full max-w-[1100px] px-3 min-[481px]:px-4">
+      <div className="mx-auto w-full max-w-[1100px] px-3 pb-section min-[481px]:px-4">
         {/* The menu is cached, so this is usually instant. The skeleton covers
             the rare moment the cache is being refilled. */}
         <Suspense fallback={<MenuSkeleton />}>
@@ -58,8 +52,4 @@ function MenuSkeleton() {
       ))}
     </div>
   );
-}
-
-async function StoreStatus() {
-  return <ClosedBanner hours={await getStoreHours()} />;
 }

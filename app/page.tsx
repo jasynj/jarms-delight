@@ -43,7 +43,7 @@ const EVENTS_MESSAGE =
 export default function HomePage() {
   return (
     <main className="flex-1">
-      <div className="mx-auto w-full max-w-[1100px] px-3 pb-12 min-[481px]:px-4">
+      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-section px-3 pb-section min-[481px]:px-4">
         <BannerCarousel count={3}>
           <Slide
             tone="pink"
@@ -72,7 +72,7 @@ export default function HomePage() {
         </BannerCarousel>
 
         <Section title="Shop by category" subtitle="Everything is made fresh in our Gbagada kitchen">
-          <div className="grid grid-cols-2 gap-2.5 pt-3.5 min-[481px]:gap-3.5 min-[721px]:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 pt-4 min-[481px]:gap-3.5 min-[721px]:grid-cols-4">
             {CATEGORY_TABS.map((c) => {
               const b = CATEGORY_BLURB[c.id];
               if (!b) return null;
@@ -115,7 +115,7 @@ export default function HomePage() {
         <GranolaStory />
 
         <Section title="How to get your order" subtitle="Delivery, pickup and catering">
-          <div className="grid grid-cols-1 gap-3.5 pt-3.5 min-[481px]:grid-cols-2 min-[1001px]:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3.5 pt-4 min-[481px]:grid-cols-2 min-[1001px]:grid-cols-4">
             <Service icon={<TruckIcon />} title="Delivery across Lagos">
               Choose your area and delivery day at checkout. The delivery fee depends on your area.
             </Service>
@@ -137,7 +137,7 @@ export default function HomePage() {
 
         <section
           id="events"
-          className="mt-12 grid scroll-mt-24 grid-cols-1 items-center gap-6 overflow-hidden rounded-[18px] bg-gradient-to-br from-plum-light to-plum-deep px-[22px] py-7 text-white min-[481px]:rounded-3xl min-[769px]:grid-cols-[1.1fr_0.9fr] min-[769px]:px-12 min-[769px]:py-10"
+          className="grid scroll-mt-24 grid-cols-1 items-center gap-6 overflow-hidden rounded-[18px] bg-gradient-to-br from-plum-light to-plum-deep px-[22px] py-7 text-white min-[481px]:rounded-3xl min-[769px]:grid-cols-[1.1fr_0.9fr] min-[769px]:px-12 min-[769px]:py-10"
         >
           <div>
             <h2 className="text-[26px] font-bold leading-tight min-[769px]:text-[32px]">Catering for your event</h2>
@@ -177,16 +177,13 @@ export default function HomePage() {
 
         <ReviewCarousel />
 
-        <section className="mt-12 flex flex-col items-start gap-5 rounded-[18px] bg-offwhite px-[18px] py-[22px] min-[481px]:flex-row min-[481px]:items-center min-[481px]:rounded-3xl min-[481px]:px-8 min-[481px]:py-7">
+        <section className="flex flex-col items-start gap-5 rounded-[18px] bg-offwhite px-[18px] py-[22px] min-[481px]:flex-row min-[481px]:items-center min-[481px]:rounded-3xl min-[481px]:px-8 min-[481px]:py-7">
           <Image src="/brand/logo-mark.webp" alt="" width={96} height={88} className="h-[72px] w-auto flex-none" />
           <div>
             <h2 className="text-xl font-bold">About Jarms Delight</h2>
             <p className="mt-1.5 max-w-[60ch] text-muted">
               A family kitchen in Gbagada making Greek yogurt, parfaits, granola and bread, and delivering across Lagos.
             </p>
-            <Link href="/about" className="mt-2 inline-block font-semibold text-brand-dark hover:underline">
-              Read our story →
-            </Link>
           </div>
         </section>
       </div>
@@ -199,7 +196,7 @@ async function BestSellers() {
   const best = listings.filter((l) => l.isBestSeller && l.isAvailable);
   if (best.length === 0) return null;
   return (
-    <div className="grid grid-cols-2 gap-2.5 pt-3.5 min-[481px]:gap-3.5 min-[721px]:grid-cols-3 min-[1001px]:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 pt-4 min-[481px]:gap-3.5 min-[721px]:grid-cols-3 min-[1001px]:grid-cols-4">
       {best.map((l) => (
         <ProductCard key={l.variantId} listing={l} showBestSellerTag={false} />
       ))}
@@ -300,7 +297,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="pt-8 min-[481px]:pt-12">
+    <section>
       <div className="flex items-end justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold min-[481px]:text-xl">{title}</h2>

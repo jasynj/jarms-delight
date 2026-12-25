@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 export default function CartPage() {
   return (
     <main className="flex-1">
-      <div className="mx-auto w-full max-w-[760px] px-3 pb-14 min-[481px]:px-4">
-        <h1 className="pb-2 pt-6 text-[28px] font-bold min-[481px]:pt-10 min-[481px]:text-[34px]">Your cart</h1>
+      <div className="mx-auto w-full max-w-[760px] px-3 py-section min-[481px]:px-4">
+        <h1 className="pb-4 text-[28px] font-bold leading-tight min-[481px]:text-[34px]">Your cart</h1>
         <CartView />
       </div>
     </main>

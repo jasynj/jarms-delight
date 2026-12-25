@@ -14,7 +14,7 @@ import { productImage, productImageFit } from "@/lib/product-images";
  */
 export function OtherSizes({ listings }: { listings: Listing[] }) {
   return (
-    <section className="pb-14 pt-10">
+    <section className="pt-section">
       <h2 className="mb-4 text-[22px] font-bold">Other sizes</h2>
       <div className="grid grid-cols-2 gap-3.5 min-[481px]:grid-cols-3 min-[769px]:grid-cols-4 min-[1001px]:grid-cols-6 min-[1001px]:gap-[18px]">
         {listings.map((l) => {

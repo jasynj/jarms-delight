@@ -100,7 +100,7 @@ const PHOTO_SIZES = "(max-width: 480px) 82vw, (max-width: 1000px) 46vw, 340px";
 export function GranolaStory() {
   const count = GRANOLA_STORY.length;
   return (
-    <section aria-labelledby="granola-story-heading" className="pt-8 min-[481px]:pt-12">
+    <section aria-labelledby="granola-story-heading">
       <h2 id="granola-story-heading" className="text-lg font-bold min-[481px]:text-xl">
         Why granola
       </h2>

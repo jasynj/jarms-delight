@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function TrackLookupPage() {
   return (
     <main className="flex-1">
-      <div className="mx-auto w-full max-w-[520px] px-4 pb-14 pt-8 min-[481px]:pt-12">
+      <div className="mx-auto w-full max-w-[520px] px-4 py-section">
         <h1 className="text-[28px] font-bold leading-tight min-[481px]:text-[34px]">Track my order</h1>
         <p className="mt-2 text-muted">
           Enter your order number (it&apos;s on your order page and starts with #) and the phone number you used at checkout.

@@ -52,7 +52,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
 export default function ContactPage() {
   return (
     <main className="flex-1">
-      <div className="mx-auto w-full max-w-[720px] px-4 pb-14 pt-8 min-[481px]:pt-12">
+      <div className="mx-auto w-full max-w-[720px] px-4 py-section">
         <h1 className="text-[28px] font-bold leading-tight min-[481px]:text-[34px]">Contact us</h1>
         <p className="mt-2 text-muted">The quickest way to reach us is WhatsApp.</p>
 
@@ -88,11 +88,11 @@ export default function ContactPage() {
           </div>
         </dl>
 
-        <h2 id="faq" className="mt-10 scroll-mt-24 text-2xl font-bold">
+        <h2 id="faq" className="mt-section scroll-mt-24 text-2xl font-bold">
           Questions
         </h2>
         {/* <details> opens and closes with no JavaScript. */}
-        <div className="mt-3 divide-y divide-line rounded-[14px] border border-line bg-white">
+        <div className="mt-4 divide-y divide-line rounded-[14px] border border-line bg-white">
           {FAQ.map((item) => (
             <details key={item.q} className="group px-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-4 font-semibold [&::-webkit-details-marker]:hidden">
@@ -106,7 +106,7 @@ export default function ContactPage() {
           ))}
         </div>
 
-        <Link href="/menu" className="mt-8 inline-block rounded-full bg-brand px-6 py-3 font-bold text-white hover:bg-brand-dark">
+        <Link href="/menu" className="mt-section inline-block rounded-full bg-brand px-6 py-3 font-bold text-white hover:bg-brand-dark">
           See the menu
         </Link>
       </div>

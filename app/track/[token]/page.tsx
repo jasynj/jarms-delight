@@ -30,8 +30,8 @@ export const metadata: Metadata = {
 export default function TrackPage({ params, searchParams }: PageProps<"/track/[token]">) {
   return (
     <main className="flex-1">
-      <div className="mx-auto w-full max-w-[760px] px-3 pb-14 min-[481px]:px-4">
-        <Suspense fallback={<p className="py-12 text-center text-muted">Loading your order...</p>}>
+      <div className="mx-auto w-full max-w-[760px] px-3 py-section min-[481px]:px-4">
+        <Suspense fallback={<p className="text-center text-muted">Loading your order...</p>}>
           <OrderDetails params={params} searchParams={searchParams} />
         </Suspense>
       </div>
@@ -118,7 +118,7 @@ async function OrderDetails({
       {paid && <ClearCartOnPaid />}
 
       {paid && query.paid === "1" && (
-        <div role="status" className="mt-6 rounded-[14px] bg-[#e8f6ee] p-4 text-[#1d5e3a]">
+        <div role="status" className="mb-6 rounded-[14px] bg-[#e8f6ee] p-4 text-[#1d5e3a]">
           <p className="font-bold">Payment received. Thank you!</p>
           <p className="mt-1 text-sm">
             {order.confirmation_email_sent_at || emailFrom() ? (
@@ -138,13 +138,13 @@ async function OrderDetails({
       )}
 
       {query.checking === "1" && !paid && (
-        <div role="status" className="mt-6 rounded-[14px] bg-gold p-4 text-gold-ink">
+        <div role="status" className="mb-6 rounded-[14px] bg-gold p-4 text-gold-ink">
           <p className="font-bold">Checking your payment with Paystack</p>
           <p className="mt-1 text-sm">Please don&apos;t pay again. Tap Refresh status in a minute.</p>
         </div>
       )}
 
-      <h1 className="pt-6 text-[28px] font-bold min-[481px]:text-[34px]">Order #{order.order_number}</h1>
+      <h1 className="text-[28px] font-bold min-[481px]:text-[34px]">Order #{order.order_number}</h1>
       {order.fulfillment_type === "pickup" ? (
         <div className="mt-4 rounded-[14px] border border-line p-4">
           <p className="font-bold">Pickup at {order.pickup_location_name}</p>
@@ -175,7 +175,7 @@ async function OrderDetails({
         rider={order.rider_name ? `${order.rider_name}${order.rider_phone ? `, ${order.rider_phone}` : ""}` : null}
       />
 
-      <h2 className="mb-2 mt-8 text-lg font-bold">Your items</h2>
+      <h2 className="mb-4 mt-section text-lg font-bold">Your items</h2>
       <ul className="divide-y divide-line border-y border-line">
         {order.items.map((it) => (
           <li key={it.id} className="py-3">

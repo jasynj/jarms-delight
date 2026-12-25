@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: PageProps<"/menu/[slug]">): P
 export default function ProductPage({ params }: PageProps<"/menu/[slug]">) {
   return (
     <main className="flex-1">
-      <div className="mx-auto w-full max-w-[1100px] px-3 min-[481px]:px-4">
+      <div className="mx-auto w-full max-w-[1100px] px-3 pb-section min-[481px]:px-4">
         <Suspense fallback={<ProductSkeleton />}>
           <ProductDetails params={params} />
         </Suspense>
@@ -73,7 +73,7 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
         {category && <> / {category}</>}
       </p>
 
-      <section className="grid items-start gap-5 pb-2 pt-3 min-[769px]:grid-cols-2 min-[769px]:gap-12">
+      <section className="grid items-start gap-5 pt-3 min-[769px]:grid-cols-2 min-[769px]:gap-12">
         {/* Photo: scrolls away with the page (not sticky), decided 2026-12-05. */}
         <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[20px] bg-offwhite min-[769px]:aspect-square">
           {image && (

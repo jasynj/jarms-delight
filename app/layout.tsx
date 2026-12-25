@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import { Suspense } from "react";
+import { ClosedBanner } from "@/components/closed-banner";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { TestSiteBanner } from "@/components/test-site-banner";
+import { getStoreHours } from "@/lib/store-data";
 import { IS_TEST_SITE } from "@/lib/test-site";
 import "./globals.css";
 
@@ -31,10 +34,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <TestSiteBanner />
+        {/* Hours are cached data; open or closed is worked out in the browser. */}
+        <Suspense fallback={null}>
+          <StoreStatus />
+        </Suspense>
         <SiteHeader />
         {children}
         <SiteFooter />
       </body>
     </html>
   );
+}
+
+async function StoreStatus() {
+  // This runs on every page, so a database hiccup must only hide the strip,
+  // never take the whole site down.
+  const hours = await getStoreHours().catch(() => null);
+  return hours && <ClosedBanner hours={hours} />;
 }

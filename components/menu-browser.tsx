@@ -29,10 +29,10 @@ export function MenuBrowser({ listings }: { listings: Listing[] }) {
   if (search) {
     const results = listings.filter((l) => matches(l, search));
     return (
-      <>
+      <div className="flex flex-col gap-section">
         <SearchBox value={query} onChange={setQuery} />
-        <SectionHead title={`Results for "${search}"`} />
-        <div className="pb-10">
+        <section>
+          <SectionHead title={`Results for "${search}"`} />
           {results.length > 0 ? (
             <Grid>
               {results.map((l) => (
@@ -52,8 +52,8 @@ export function MenuBrowser({ listings }: { listings: Listing[] }) {
               </button>
             </div>
           )}
-        </div>
-      </>
+        </section>
+      </div>
     );
   }
 
@@ -68,40 +68,42 @@ export function MenuBrowser({ listings }: { listings: Listing[] }) {
     : listings.filter((l) => l.category === tab);
 
   return (
-    <>
-      <SearchBox value={query} onChange={setQuery} />
-      {/*
-        Tabs stay on one line and scroll sideways when they don't fit.
-        The auto margins on the first/last tab center them when they do fit.
-      */}
-      <div
-        role="tablist"
-        aria-label="Menu categories"
-        className="flex flex-nowrap gap-2 overflow-x-auto pb-1.5 pt-[18px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>:first-child]:ml-auto [&>:last-child]:mr-auto"
-      >
-        {tabs.map((t) => {
-          const on = t.id === tab;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => setTab(t.id)}
-              className={`flex-none whitespace-nowrap rounded-full border px-4 py-[7px] text-sm ${
-                on
-                  ? "border-brand bg-brand font-semibold text-white"
-                  : "border-line bg-white text-ink hover:border-brand"
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
+    <div className="flex flex-col gap-section">
+      <div>
+        <SearchBox value={query} onChange={setQuery} />
+        {/*
+          Tabs stay on one line and scroll sideways when they don't fit.
+          The auto margins on the first/last tab center them when they do fit.
+        */}
+        <div
+          role="tablist"
+          aria-label="Menu categories"
+          className="flex flex-nowrap gap-2 overflow-x-auto pt-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>:first-child]:ml-auto [&>:last-child]:mr-auto"
+        >
+          {tabs.map((t) => {
+            const on = t.id === tab;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setTab(t.id)}
+                className={`flex-none whitespace-nowrap rounded-full border px-4 py-[7px] text-sm ${
+                  on
+                    ? "border-brand bg-brand font-semibold text-white"
+                    : "border-line bg-white text-ink hover:border-brand"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {showBest && (
-        <section className="mt-[18px] rounded-[14px] border border-[#f7dcea] bg-[#fff7fb] px-2.5 pb-3 pt-0.5 min-[481px]:rounded-[18px] min-[481px]:px-4 min-[481px]:pb-[18px] min-[481px]:pt-1">
+        <section className="rounded-[14px] border border-[#f7dcea] bg-[#fff7fb] px-2.5 py-4 min-[481px]:rounded-[18px] min-[481px]:p-5">
           <SectionHead
             title="Best sellers"
             subtitle="The most commonly ordered items and dishes from this store"
@@ -114,9 +116,9 @@ export function MenuBrowser({ listings }: { listings: Listing[] }) {
         </section>
       )}
 
-      {isAll && <SectionHead title="Full menu" />}
+      <section>
+        {isAll && <SectionHead title="Full menu" />}
 
-      <div className="pb-10">
         <Grid>
           {shown.length > 0 ? (
             shown.map((l) => (
@@ -133,8 +135,8 @@ export function MenuBrowser({ listings }: { listings: Listing[] }) {
             </p>
           )}
         </Grid>
-      </div>
-    </>
+      </section>
+    </div>
   );
 }
 
@@ -172,7 +174,7 @@ function matches(l: Listing, search: string) {
 
 function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <div role="search" className="relative mx-auto mt-4 max-w-[520px]">
+    <div role="search" className="relative mx-auto w-full max-w-[520px]">
       <label htmlFor="menu-search" className="sr-only">
         Search the menu
       </label>
@@ -206,7 +208,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
 
 function SectionHead({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="mt-[22px]">
+    <div className="pb-4">
       <h2 className="text-lg font-bold min-[481px]:text-xl">{title}</h2>
       {subtitle && <p className="mt-0.5 text-[13px] text-muted min-[481px]:text-sm">{subtitle}</p>}
     </div>
@@ -215,7 +217,7 @@ function SectionHead({ title, subtitle }: { title: string; subtitle?: string }) 
 
 function Grid({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-2 gap-2.5 pt-3.5 min-[481px]:gap-3.5 min-[721px]:grid-cols-3 min-[1001px]:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 min-[481px]:gap-3.5 min-[721px]:grid-cols-3 min-[1001px]:grid-cols-4">
       {children}
     </div>
   );

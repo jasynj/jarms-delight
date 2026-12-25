@@ -19,7 +19,20 @@
   --color-muted: #6b5a60; /* secondary text */
   --color-line: #eadfd9; /* borders */
 
+  /*
+   * THE gap between one section and the next, on every page. Use it as
+   * gap-section, pt-section or pb-section instead of picking a number, so the
+   * rhythm can't drift. 40px on phones, 56px from 481px up (set below).
+   */
+  --spacing-section: 2.5rem;
+
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+@media (min-width: 481px) {
+  :root {
+    --spacing-section: 3.5rem;
+  }
 }
 
 body {

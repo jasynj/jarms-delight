@@ -9,10 +9,11 @@ const subscribe = (cb: () => void) => {
 };
 
 /**
- * "We're closed" banner for the menu. Worked out in the BROWSER from the
- * opening hours, so the menu page itself can stay cached and fast: the server
- * doesn't need to know what time it is. Renders nothing during the server
- * render (the minute snapshot is 0 there), which avoids a hydration mismatch.
+ * Slim "We're closed" strip above the header, in the same style as the test
+ * site strip. Worked out in the BROWSER from the opening hours, so every page
+ * can stay cached and fast: the server doesn't need to know what time it is.
+ * Renders nothing during the server render (the minute snapshot is 0 there),
+ * which avoids a hydration mismatch. Hidden on staff pages (site-chrome).
  */
 export function ClosedBanner({ hours }: { hours: DayHours[] }) {
   const minute = useSyncExternalStore(subscribe, () => Math.floor(Date.now() / 60_000), () => 0);
@@ -20,11 +21,8 @@ export function ClosedBanner({ hours }: { hours: DayHours[] }) {
   const now = new Date(minute * 60_000);
   if (isOpenNow(hours, now)) return null;
   return (
-    <div className="mx-auto mt-4 max-w-[640px] rounded-[14px] bg-plum px-4 py-3 text-center text-white">
-      <p className="font-bold">We&apos;re closed right now.</p>
-      <p className="mt-0.5 text-sm text-pink-100">
-        {reopenText(hours, now)} You can still order now for delivery or pickup on an open day.
-      </p>
-    </div>
+    <p role="note" className="site-chrome bg-plum px-3 py-1.5 text-center text-xs font-semibold leading-snug text-white">
+      We&apos;re closed right now. {reopenText(hours, now)} You can still order ahead.
+    </p>
   );
 }

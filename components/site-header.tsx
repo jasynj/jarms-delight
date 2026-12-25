@@ -10,7 +10,6 @@ const NAV = [
   { href: "/", label: "Home" },
   { href: "/menu", label: "Menu" },
   { href: "/track", label: "Track my order" },
-  { href: "/about", label: "About" },
   { href: "/contact", label: "Contact and FAQ" },
 ];
 

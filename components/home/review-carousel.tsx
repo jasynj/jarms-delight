@@ -54,13 +54,13 @@ export function ReviewCarousel() {
       id="testimonials"
       aria-labelledby="reviews-heading"
       aria-roledescription="carousel"
-      className="mt-12 scroll-mt-28"
+      className="scroll-mt-28"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 id="reviews-heading" className="text-xl font-bold tracking-tight min-[481px]:text-2xl">
           What customers say
         </h2>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="-my-2 flex shrink-0 items-center gap-2">
           <button
             type="button"
             aria-label="Previous review"

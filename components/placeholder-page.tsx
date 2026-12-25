@@ -8,7 +8,7 @@ import { whatsappLink } from "@/lib/contact";
 export function PlaceholderPage({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <main className="flex-1">
-      <article className="mx-auto w-full max-w-[720px] px-4 pb-14 pt-8 min-[481px]:pt-12">
+      <article className="mx-auto w-full max-w-[720px] px-4 py-section">
         <h1 className="text-[28px] font-bold leading-tight min-[481px]:text-[34px]">{title}</h1>
         <div className="mt-4 space-y-4 text-[17px] leading-relaxed">
           {children ?? (
