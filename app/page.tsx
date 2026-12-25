@@ -34,7 +34,7 @@ const CATEGORY_BLURB: Record<string, { cut: CutName; photo?: string; text: strin
   parfait: { cut: "parfait", photo: "/products/parfait-pedestal.webp", text: "Yogurt, granola and fresh fruit" },
   yogurt: { cut: "yogurt", photo: "/products/yogurt-tub.webp", text: "Thick, creamy Greek yogurt" },
   granola: { cut: "granola", photo: "/products/granola-pedestal.webp", text: "Crunchy oats, nuts and honey" },
-  bread: { cut: "bread", text: "Soft, fresh family loaves" },
+  bread: { cut: "bread", photo: "/products/bread-family.webp", text: "Soft, fresh family loaves" },
 };
 
 const EVENTS_MESSAGE =
